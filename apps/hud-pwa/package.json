@@ -14,7 +14,9 @@
   },
   "dependencies": {
     "react": "^19.3.0",
-    "react-dom": "^19.3.0"
+    "react-dom": "^19.3.0",
+    "@mini-apps/hud-core": "workspace:*",
+    "@mini-apps/hud-ui": "workspace:*"
   },
   "devDependencies": {
     "@types/react": "^19.2.0",

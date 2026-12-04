@@ -56,7 +56,7 @@ describe('metronome settings', () => {
   });
 
   it('clamps custom interval settings loaded from storage', () => {
-    expect(normalizeIntervalPlan({ workSeconds: 5, recoverySeconds: 2000, workTempo: 300, recoveryTempo: 20, rounds: 100 })).toEqual({ workSeconds: 30, recoverySeconds: 1800, workTempo: 240, recoveryTempo: 40, rounds: 30 });
+    expect(normalizeIntervalPlan({ workSeconds: 5, recoverySeconds: 2000, workTempo: 300, recoveryTempo: 20, rounds: 100 })).toEqual({ workSeconds: 10, recoverySeconds: 1800, workTempo: 240, recoveryTempo: 40, rounds: 30 });
     expect(loadSettings('{"intervalMode":"custom","customInterval":{"workSeconds":60,"recoverySeconds":60,"workTempo":180,"recoveryTempo":140,"rounds":3}}').customInterval.rounds).toBe(3);
   });
 });

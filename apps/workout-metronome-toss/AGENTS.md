@@ -1,6 +1,6 @@
 # 모두의 비트 토스 미니앱 작업 지침
 
-루트 [AGENTS.md](../../AGENTS.md)의 공통 정책을 먼저 적용한다. 이 앱은 `apps/workout-metronome-pwa`와 제품 흐름을 맞추되 React UI·스타일·앱 상태·토스 SDK 연동을 독립 소유한다. PWA 소스 파일을 경계 밖 상대 경로로 import하지 않는다.
+루트 [AGENTS.md](../../AGENTS.md)의 공통 정책을 먼저 적용한다. 2026-12-04 사용자 결정으로 이 앱의 기능·UI/UX가 메트로놈 공통 구현의 기준이다. `@mini-apps/metronome-core`의 규칙·검증·운동 복구와 `@mini-apps/metronome-ui`의 React 화면·상태·스타일을 PWA와 공유한다. `platform.ts`는 토스 위치·햅틱·완료 광고와 기존 저장 키를 소유하며, TDS 버튼과 Provider는 이 앱에만 둔다. 웹 오디오·화면 유지·날씨는 공통 웹 어댑터를 사용한다. 다른 앱 소스는 직접 import하지 않는다.
 
 ## 앱 정보와 화면
 

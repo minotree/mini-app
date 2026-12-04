@@ -47,6 +47,12 @@ importers:
 
   apps/hud-pwa:
     dependencies:
+      '@mini-apps/hud-core':
+        specifier: workspace:*
+        version: link:../../packages/hud-core
+      '@mini-apps/hud-ui':
+        specifier: workspace:*
+        version: link:../../packages/hud-ui
       react:
         specifier: ^19.3.0
         version: 19.3.1
@@ -84,6 +90,12 @@ importers:
       '@apps-in-toss/web-framework':
         specifier: 3.9.0
         version: 3.9.0(@babel/preset-env@7.29.7(@babel/core@7.29.7))(typanion@3.14.0)(typescript@5.9.3)
+      '@mini-apps/hud-core':
+        specifier: workspace:*
+        version: link:../../packages/hud-core
+      '@mini-apps/hud-ui':
+        specifier: workspace:*
+        version: link:../../packages/hud-ui
       react:
         specifier: 18.3.1
         version: 18.3.1
@@ -115,6 +127,12 @@ importers:
 
   apps/workout-metronome-pwa:
     dependencies:
+      '@mini-apps/metronome-core':
+        specifier: workspace:*
+        version: link:../../packages/metronome-core
+      '@mini-apps/metronome-ui':
+        specifier: workspace:*
+        version: link:../../packages/metronome-ui
       react:
         specifier: ^19.3.0
         version: 19.3.1
@@ -158,6 +176,12 @@ importers:
       '@emotion/react':
         specifier: ^11.14.0
         version: 11.14.0(@types/react@18.3.31)(react@18.3.1)
+      '@mini-apps/metronome-core':
+        specifier: workspace:*
+        version: link:../../packages/metronome-core
+      '@mini-apps/metronome-ui':
+        specifier: workspace:*
+        version: link:../../packages/metronome-ui
       '@toss/tds-mobile':
         specifier: 2.5.1
         version: 2.5.1(@emotion/react@11.14.0(@types/react@18.3.31)(react@18.3.1))(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
@@ -192,6 +216,56 @@ importers:
       vitest:
         specifier: ^4.0.0
         version: 4.1.12(@types/node@24.19.2)(vite@8.3.5(@types/node@24.19.2)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2))
+
+  packages/hud-core:
+    devDependencies:
+      typescript:
+        specifier: ^5.9.0
+        version: 5.9.3
+      vitest:
+        specifier: ^4.0.0
+        version: 4.1.12(@types/node@24.19.2)(vite@8.3.5(@types/node@24.19.2)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2))
+
+  packages/hud-ui:
+    dependencies:
+      '@mini-apps/hud-core':
+        specifier: workspace:*
+        version: link:../hud-core
+    devDependencies:
+      '@types/react':
+        specifier: ^18.3.0
+        version: 18.3.31
+      react:
+        specifier: 18.3.1
+        version: 18.3.1
+      typescript:
+        specifier: ^5.9.0
+        version: 5.9.3
+
+  packages/metronome-core:
+    devDependencies:
+      typescript:
+        specifier: ^5.9.0
+        version: 5.9.3
+      vitest:
+        specifier: ^4.0.0
+        version: 4.1.12(@types/node@24.19.2)(vite@8.3.5(@types/node@24.19.2)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2))
+
+  packages/metronome-ui:
+    dependencies:
+      '@mini-apps/metronome-core':
+        specifier: workspace:*
+        version: link:../metronome-core
+    devDependencies:
+      '@types/react':
+        specifier: ^18.3.0
+        version: 18.3.31
+      react:
+        specifier: 18.3.1
+        version: 18.3.1
+      typescript:
+        specifier: ^5.9.0
+        version: 5.9.3
 
 packages:
 

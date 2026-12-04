@@ -1,6 +1,6 @@
 # HUD 토스 미니앱 작업 지침
 
-루트 [AGENTS.md](../../AGENTS.md)의 공통 정책을 따른다. 이 앱은 HUD PWA와 같은 제품 흐름을 제공하지만 React 화면·상태·토스 SDK 위치 구독을 독립 소유한다. PWA 소스를 경계 밖 경로로 import하지 않는다.
+루트 [AGENTS.md](../../AGENTS.md)의 공통 정책을 따른다. `@mini-apps/hud-core`의 계산·설정 규칙과 `@mini-apps/hud-ui`의 화면·상태·스타일을 HUD PWA와 공유한다. 토스 위치 권한·구독 및 저장 구현은 `src/platform.ts`가 소유한다. PWA 소스를 경계 밖 경로로 import하지 않는다. 토스 전용 종료 흐름·확대 미리보기는 공통 화면의 옵션과 `toss.css`로 유지한다.
 
 | Key | Value |
 | --- | --- |

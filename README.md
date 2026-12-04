@@ -1,6 +1,6 @@
 # mini-apps
 
-작은 단일 목적 앱을 pnpm workspace로 관리한다. 앱마다 PWA를 먼저 만들고, 필요가 확정되면 토스 미니앱과 Capacitor 기반 Android/iOS 하이브리드 앱을 독립 구현한다.
+작은 단일 목적 앱을 pnpm workspace로 관리한다. 같은 제품의 PWA·토스·Capacitor 기반 Android/iOS는 공통 비즈니스 로직과 React 화면을 최대한 재사용하고, 권한·SDK·빌드·배포는 플랫폼별로 분리한다. HUD는 `packages/hud-core`·`packages/hud-ui`, 메트로놈은 토스 기준의 `packages/metronome-core`·`packages/metronome-ui`를 PWA·토스가 공유한다. Golf 전환과 모바일 구현은 후속 작업이다. 전환 기준은 [구조 결정](docs/architecture.md)을 따른다.
 
 현재 앱은 `apps/hud-pwa`의 스마트폰 HUD PWA, `apps/hud-toss`의 HUD 토스 미니앱, `apps/golf-pwa`의 런치 분석 MVP, `apps/workout-metronome-pwa`의 운동용 메트로놈 PWA, `apps/workout-metronome-toss`의 토스 미니앱이다. 메트로놈은 실내·실외 선택, 공통 BPM 템포, 실제 추 움직임을 제공하며 실외 운동 화면에서는 위치 기반 참고 속도를 표시한다.
 
@@ -15,6 +15,10 @@ pnpm.cmd dev:metronome:toss
 ```
 
 HUD PWA 개발 서버는 `http://127.0.0.1:5173`, HUD 토스 Devtools는 `http://127.0.0.1:5183`, 메트로놈 PWA는 `http://127.0.0.1:5181`, 메트로놈 토스 Devtools는 `http://127.0.0.1:5182`에서 열린다. 각 명령은 별도로 실행한다.
+
+HUD 공통 화면의 브라우저 회귀 검사는 두 HUD 개발 서버를 실행한 상태에서 저장소 루트 `D:\DEV\mini-apps`의 `pnpm.cmd test:browser:hud`로 수행한다. 설치된 Chrome을 headless로 실행하며 위치 입력은 모사한다. 실제 GPS·토스 기기 검사를 대체하지 않는다.
+
+메트로놈도 두 메트로놈 개발 서버를 실행한 뒤 같은 실행 위치에서 `pnpm.cmd test:browser:metronome`으로 검사한다. 토스 기준 홈·운동·완료 화면, 워밍업·쿨다운·칼로리·운동 복구를 확인하며 TDS·광고는 토스에만 포함한다. 기존 PWA 설정은 같은 저장 키에서 읽고 누락된 새 항목은 토스 기본값으로 채운다.
 
 ```powershell
 pnpm.cmd typecheck

@@ -1,0 +1,26 @@
+{
+  "name": "@mini-apps/hud-ui",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.tsx",
+    "./styles.css": "./src/styles.css",
+    "./toss.css": "./src/toss.css"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "build": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@mini-apps/hud-core": "workspace:*"
+  },
+  "peerDependencies": {
+    "react": "^18.3.1 || ^19.0.0"
+  },
+  "devDependencies": {
+    "react": "18.3.1",
+    "@types/react": "^18.3.0",
+    "typescript": "^5.9.0"
+  }
+}

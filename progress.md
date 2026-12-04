@@ -2,7 +2,23 @@
 
 > 앱별 변경 이력·자동 검사·실기기 미검증·다음 작업은 각 앱의 진행표에서 관리한다: [HUD PWA](apps/hud-pwa/progress.md) · [HUD 토스](apps/hud-toss/progress.md) · [Golf](apps/golf-pwa/progress.md) · [운동 메트로놈 PWA](apps/workout-metronome-pwa/progress.md) · [운동 메트로놈 토스](apps/workout-metronome-toss/progress.md)
 
+## 공유 구조 전환 마무리 (2026-12-04)
+
+- Git 후속 승인: 사용자가 공유 구조 변경의 커밋·원격 푸시를 명시 승인했다. 대상은 `origin/main`이며 기존 미추적 `docs/universal-remote/`는 제외한다. 아래 미수행 기록은 마무리 시점의 상태이며, 실제 커밋 해시·푸시 결과는 Git 이력과 최종 보고를 따른다. 이 푸시는 루트 manifest·lockfile 변경을 포함하므로 연결된 세 PWA Worker의 자동 빌드·배포를 유발할 수 있다. Cloudflare 감시 경로 설정 자체는 변경하지 않는다.
+- 완료: 공유 중심 지침 변경, HUD·메트로놈의 공통 로직·화면 전환, 메트로놈 토스 기준 통일, 플랫폼별 연동 분리, 실행·구조·앱별 검증 기록 정리. `apps/<프로젝트>-<플랫폼>`과 `packages/<프로젝트>-<역할>`의 평면 구조 및 기존 폴더 이름을 유지했다.
+- 검증: 이번 개발에서 타입 검사·전체 단위 검사 57개·전체 빌드·양쪽 HUD/메트로놈 브라우저 검사·토스 광고 모드 산출물 검사를 통과했다. 마무리에서는 문서만 정리하고 실행 위치 `D:\DEV\mini-apps`에서 `git diff --check`와 최종 diff를 확인했다. 변경 없는 코드의 빌드·검사를 반복하지 않았다.
+- 후속: HUD·메트로놈 Worker의 공유 소스 감시 경로 추가 승인·설정 확인, 새 빌드의 실제 기기·GPS·화면 잠금·광고·PWA 설치/갱신 검증, Golf 공유 전환. Android/iOS는 미착수다. Cloudflare 기존 Worker·GitHub 연결·빌드/배포 명령을 재구성할 필요는 없다.
+- Git·배포: 스테이징·커밋·푸시·업로드·배포·Cloudflare 계정 설정 변경은 수행하지 않았다. 변경은 작업 트리에 남아 있다. 기존 미추적 `docs/universal-remote/`는 보존했다.
+
+## 메트로놈 토스 기준 공유 전환 (2026-12-04)
+
+- 사용자 결정: 메트로놈의 공통 기능·UI/UX는 토스를 기준으로 한다. 토스의 도메인·화면·스타일을 `metronome-core`·`metronome-ui`로 추출하고 PWA도 소비하도록 전환했다. 플랫폼별 SDK·TDS·광고·위치·저장 키는 각 앱에 남긴다.
+- 공유 전환은 HUD·메트로놈 완료, Golf 후속, Android/iOS 미착수다. 외부 공통 지침 파일·Cloudflare 감시 경로·배포는 변경하지 않았다. 새 빌드의 기기 검증은 앱 진행표를 따른다.
+- 실행 위치 `D:\DEV\mini-apps`: `pnpm.cmd typecheck`, `pnpm.cmd test`(57개), `pnpm.cmd build` 통과. 메트로놈 브라우저 회귀 검사 및 광고 모드 산출물 검사는 각 앱 진행표에 기록한다. 기존 미추적 `docs/universal-remote/`는 이번 작업 대상에서 제외했다. 커밋·푸시·업로드·배포는 수행하지 않았다.
+
 ## 상태 기준
+
+공유 구조 첫 단계 기록(2026-12-04): HUD PWA·토스의 전환 당시 실행 위치 `D:\DEV\mini-apps`에서 `pnpm.cmd typecheck`, `pnpm.cmd test`(43개), `pnpm.cmd build`가 통과했다. 이후 메트로놈 전환까지 완료한 최신 상태는 위 마무리 기록을 따른다. HUD 브라우저 검사는 앱 진행표에 기록했다.
 
 | 상태 | 의미 |
 | --- | --- |
@@ -18,7 +34,9 @@
 | ☑ pnpm workspace 및 실행 체계 | 완료 | 세 PWA와 메트로놈·HUD 토스 패키지의 공통 검사·실행 명령을 구성 | 새 앱·서버 추가 때만 갱신 |
 | ☑ 프로젝트 지침 및 인수인계 기준 | 완료 | 권리·배포 승인·전 앱의 개발 중 검사→기능 정리 후 PWA 빌드·PowerShell 명령별 실행 위치 명시 기준 반영 | 공통 정책 변경 때만 갱신 |
 | ☑ 앱별 운영 문서 분리 | 완료 | 각 앱의 `AGENTS.md`·`progress.md`를 생성 | 이후 상세 변경은 앱 문서에 기록 |
-| ☑ Cloudflare 앱별 빌드 감시 경로 | 완료 | 세 Worker의 앱별 Include paths를 2026-11-03 사용자 제공 설정 화면에서 확인 | 추후 공통 패키지 파일 변경 시 세 Worker 빌드 영향 확인 |
+| ☑ Cloudflare 앱별 빌드 감시 경로 | 완료 | 세 Worker의 기존 앱별 Include paths를 2026-11-03 사용자 제공 설정 화면에서 확인 | 아래 공유 소스 감시 경로 추가는 별도 후속 |
+| ☑ HUD·메트로놈 공통 로직·UI | 완료 | 제품별 core·ui 패키지를 PWA·토스가 소비하며 메트로놈은 토스 기준 적용 | 새 빌드 실기기 검증과 Golf 전환 |
+| ☐ Cloudflare 공유 소스 감시 경로 | 보류 | 필요한 HUD·메트로놈 packages 경로를 문서화, 실제 대시보드 미변경 | 사용자 명시 승인 후 설정·배포 영향 확인 |
 
 ## HUD 일정
 

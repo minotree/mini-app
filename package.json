@@ -29,6 +29,8 @@
     "deploy:cloudflare:metronome": "pnpm --filter @mini-apps/workout-metronome-pwa deploy:cloudflare",
     "typecheck": "pnpm -r typecheck",
     "test": "pnpm -r test",
+    "test:browser:hud": "node scripts/check-hud-browser.mjs",
+    "test:browser:metronome": "node scripts/check-metronome-browser.mjs",
     "build": "pnpm -r build"
   }
 }
