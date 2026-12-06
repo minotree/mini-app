@@ -37,7 +37,25 @@ await withChrome(async ({ send, evaluate, waitFor }) => {
       return lock;
     };
     const create = platform.createAudioContext;
-    platform.createAudioContext = () => { window.counts.audio++; return create(); };
+    platform.createAudioContext = () => {
+      window.counts.audio++;
+      const context = create();
+      const close = context.close.bind(context);
+      context.close = () => {
+        const result = close();
+        // Model a slow native teardown; the next resume must not wait for it.
+        window.audioClosePending = true;
+        return result.then(() => new Promise(resolve => setTimeout(() => {
+          window.audioClosePending = false; resolve();
+        }, 500)));
+      };
+      const resume = context.resume.bind(context);
+      context.resume = () => {
+        window.resumedDuringClose = !!window.audioClosePending;
+        return resume();
+      };
+      return context;
+    };
     if (${toss}) platform.completionAd = {
       preload: onLoaded => { window.counts.adLoad++; onLoaded(); return () => {}; },
       show: () => { window.counts.adShow++; return () => {}; },
@@ -78,8 +96,13 @@ await withChrome(async ({ send, evaluate, waitFor }) => {
     assert.equal(await evaluate(`counts.adShow`), 0);
     await click('설정');
     await waitFor(`!!document.querySelector('.home-scroll') && counts.cleanup === 1`);
+    await evaluate(`document.querySelectorAll('details').forEach(d => d.open = true)`);
+    await evaluate(`(() => { const select = [...document.querySelectorAll('select')].find(s => s.querySelector('option[value="beep"]')); select.value = 'beep'; select.dispatchEvent(new Event('change', { bubbles: true })); })()`);
+    const audioBeforeResume = await evaluate(`counts.audio`);
     await click('운동 이어하기');
     await waitFor(`document.querySelector('.beat-state')?.textContent.includes('박자')`);
+    assert.equal(await evaluate(`counts.audio`), audioBeforeResume + 1, 'Settings resume replaces the previous output session');
+    assert.equal(await evaluate(`window.resumedDuringClose`), true, 'Resume runs before asynchronous close completes');
     await evaluate(`window.clockOffset = 700000`);
     await waitFor(`!!document.querySelector('.complete-content')`);
     assert.ok(await evaluate(`document.querySelector('.complete-calories').textContent.includes('kcal')`));

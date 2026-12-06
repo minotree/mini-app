@@ -53,6 +53,13 @@ export const webRuntime = {
   },
 };
 
+// Call directly from the button handler: awaiting close() can lose iOS user activation.
+export const activateAudioContext = async (context: AudioContext) => {
+  await context.resume();
+  if (context.state !== 'running') throw new Error(`AudioContext state: ${context.state}`);
+  return context;
+};
+
 export const playBeat = (context: AudioContext, at: number, sound: BeatSound, accent: boolean, nodes: Set<OscillatorNode>) => {
   const oscillator = context.createOscillator();
   const gain = context.createGain();

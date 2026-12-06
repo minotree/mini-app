@@ -1,5 +1,11 @@
 # 운동 메트로놈 PWA 진행표
 
+## 공통 오디오 재시작 보완 (2026-12-06)
+
+- 후속 사용자 요청으로 이번 공통 오디오 수정·회귀 검사·양 앱 진행 기록을 커밋해 `main`에 푸시하는 범위를 승인받았다. Cloudflare 자동 배포 성공과 공개 PWA 실기기 확인은 별도 확인 대상이다. 토스 콘솔 업로드·출시는 승인 범위에 포함하지 않는다.
+- 토스 iPhone 무음 보고에 따른 공통 UI 수정이 PWA에도 적용된다. 시작·이어하기 때 새 오디오 컨텍스트를 만들고, 이전 종료를 기다리지 않고 사용자 조작 안에서 활성화한다. 상세 원인 후보·공통 변경 근거는 [토스 진행표](../workout-metronome-toss/progress.md)의 같은 날짜 기록을 따른다.
+- 실행 위치 `D:\DEV\mini-apps`: `pnpm.cmd --filter @mini-apps/workout-metronome-pwa test`(10개), `pnpm.cmd --filter @mini-apps/metronome-ui typecheck`, `pnpm.cmd --filter @mini-apps/workout-metronome-pwa build`, `pnpm.cmd test:browser:metronome`, `git diff --check` 통과. 서비스 워커 생성 확인. Chrome에서 설정의 소리 변경 후 이어하기·새 컨텍스트 활성화를 확인했다. Safari 실기기 소리·설치·서비스 워커 갱신·잠금 재생은 미검증이며 배포하지 않았다.
+
 ## 토스 기준 공통 기능·화면 적용 (2026-12-04)
 
 - 사용자 요청으로 토스 구현을 `metronome-core`·`metronome-ui`로 추출해 PWA에 적용했다. 워밍업·쿨다운·칼로리 설정·템포 증감·완료 요약·운동 상태 복구가 동일한 화면·규칙을 사용한다. PWA는 HTML 버튼·브라우저 위치·진동을 사용하며 TDS·토스 SDK·광고 ID를 포함하지 않는다.

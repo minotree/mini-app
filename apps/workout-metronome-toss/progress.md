@@ -1,5 +1,14 @@
 # 모두의 비트 토스 미니앱 진행표
 
+## iPhone 설정 변경 후 재시작 무음 보완 (2026-12-06)
+
+- 사용자 보고: iPhone에서 운동 중지 → 설정 변경 → 재시작 시 무음이며 새로 고침·앱 재실행 후 복구된다. 실기기 원인 확정은 아직 하지 않았다. 코드에서 이어하기가 기존 오디오 출력 세션을 재사용하고, 새 세션 생성 시 이전 `close()`를 기다리는 경로를 확인했다.
+- 공통 UI의 시작·이어하기·완료 후 재시작은 새 AudioContext를 생성한다. 이전 종료 Promise를 기다리지 않고 버튼 이벤트 안에서 `resume()`을 호출하며, `running` 확인 후 운동을 시작한다. 설정·남은 시간 복구는 유지한다.
+- 실행 위치 `D:\DEV\mini-apps`: 토스·PWA 각각의 `pnpm.cmd --filter @mini-apps/workout-metronome-toss test`(11개), `pnpm.cmd --filter @mini-apps/workout-metronome-pwa test`(10개), `pnpm.cmd --filter @mini-apps/metronome-ui typecheck`, 양 앱의 `pnpm.cmd --filter @mini-apps/workout-metronome-toss build`·`pnpm.cmd --filter @mini-apps/workout-metronome-pwa build` 통과. PWA 서비스 워커 생성 확인. 토스 기존 큰 청크 경고는 남는다.
+- 같은 위치의 `pnpm.cmd test:browser:metronome` 통과: 양 앱에서 일시정지 → 설정 → 소리 변경 → 이어하기 시 새 컨텍스트 생성과 느린 종료를 기다리지 않는 활성화 순서를 확인했다. Chrome 검사이며 실제 iPhone 출력·Toss Devtools 검증을 대신하지 않는다. `git diff --check` 통과.
+- 참고: [MDN Web Audio 사용자 조작 원칙](https://developer.mozilla.org/en-US/docs/Web/API/Web_Audio_API/Best_practices), [resume 상태 확인](https://developer.mozilla.org/en-US/docs/Web/API/AudioContext/resume)(2026-12-06 확인). 문서 근거만 참고하고 외부 음원·코드는 추가하지 않았다. 토스 공식 개발·업로드 문서 웹 조회는 도구 접근 오류로 확인하지 못했다. SDK·TDS·권한·업로드 설정은 변경하지 않았다.
+- 미검증: 수정 번들의 iPhone 토스에서 설정 변경 후 이어하기, 초기화 후 새 시작, 완료 후 재시작을 반복하며 실제 소리를 확인해야 한다. 후속 사용자 요청으로 PWA 반영을 위한 공통 코드·회귀 검사·진행 기록의 커밋·푸시를 승인받았다. `.ait` 생성·콘솔 업로드·토스 출시는 수행하지 않았다.
+
 ## 토스 기준 공통 구현 추출 (2026-12-04)
 
 - 사용자 결정에 따라 현재 토스의 규칙·홈/운동/완료 화면·스타일을 `metronome-core`·`metronome-ui`로 추출했다. PWA도 소비한다. 토스의 TDS 버튼·Provider, SDK 위치·햅틱, 완료 광고, 기존 설정·운동 저장 키와 appName은 유지했다. Web Audio·오디오 세션·화면 유지·날씨 조회는 공유 웹 어댑터로 주입한다. Media Session은 기존대로 토스에서 활성화하지 않는다.

@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type InputHTMLAttributes, type ButtonHTMLAttributes, type ComponentType } from 'react';
 import { CALORIE_ACTIVITIES, DEFAULT_SETTINGS, TEMPO_PRESETS, beatIntervalMs, clampTempo, estimateCalories, intervalPlanFor, intervalPosition, intervalTotalSeconds, isAccentBeat, loadSettings, normalizeIntervalPlan, parseWorkoutRuntime, runtimeRemaining, type BeatSound, type CalorieActivity, type IntervalMode, type MetronomeSettings, type WorkoutRuntime, type LocationSnapshot, type WeatherForecast } from '@mini-apps/metronome-core';
-import { playBeat, playWhistle, type MetronomePlatform } from './web';
+import { activateAudioContext, playBeat, playWhistle, type MetronomePlatform } from './web';
 
 type Page = 'home' | 'workout' | 'complete';
 type Phase = 'idle' | 'count-in' | 'playing';
@@ -376,10 +376,10 @@ export function MetronomeApp({ platform, Button = NativeButton,
     }
     setPhase('idle');
   };
-  const ensureAudioContext = async (forceNew = false) => {
+  const ensureAudioContext = (forceNew = false) => {
     let context = contextRef.current;
     if (forceNew && context) {
-      await context.close().catch(() => {});
+      void context.close().catch(() => {});
       context = null;
       contextRef.current = null;
     }
@@ -387,22 +387,15 @@ export function MetronomeApp({ platform, Button = NativeButton,
       context = platform.createAudioContext();
       contextRef.current = context;
     }
-    await context.resume();
-    if (context.state !== 'running') {
-      await context.close().catch(() => {});
-      context = platform.createAudioContext();
-      contextRef.current = context;
-      await context.resume();
-    }
-    if (context.state !== 'running') throw new Error(`AudioContext state: ${context.state}`);
-    return context;
+    return activateAudioContext(context);
   };
   const start = async (fresh = false) => {
     if (phase !== 'idle' || (!fresh && remaining === 0)) return;
     if (settings.soundEnabled) {
       try {
         platform.prepareAudioSession();
-        await ensureAudioContext(fresh);
+        // A stale iOS output session can remain silent even when state is running.
+        await ensureAudioContext(true);
       } catch { setAudioError(true); return; }
     }
     setAudioError(false);
