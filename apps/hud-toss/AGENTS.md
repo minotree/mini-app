@@ -20,6 +20,8 @@
 
 ## 토스 콘솔 `.ait` 업로드
 
+- HUD 사용 중 플랫폼 어댑터의 Screen Wake Lock을 요청하고 복귀 시 재요청·종료 시 해제한다. 미지원·실패·시스템 해제 상태를 표시한다. GPS 입력 3km/h 미만은 EMA보다 우선해 0으로 초기화한다. 화면 유지와 실제 정차 판정은 토스 iOS·Android에서 각각 검증한다.
+
 | Key | Value |
 | --- | --- |
 | 실행 위치 | `D:\DEV\mini-apps\apps\hud-toss` |

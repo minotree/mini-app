@@ -16,6 +16,7 @@ const locationError = (error: GeolocationPositionError): string => {
 };
 
 export const platform: HudPlatform = {
+  requestWakeLock: () => navigator.wakeLock.request('screen'),
   readSettings: () => localStorage.getItem(SETTINGS_STORAGE_KEY),
   writeSettings: (value) => localStorage.setItem(SETTINGS_STORAGE_KEY, value),
   subscribe: (onPosition) => {

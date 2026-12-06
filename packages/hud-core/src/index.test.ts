@@ -10,6 +10,12 @@ describe('speedKmhFromMetersPerSecond', () => {
 });
 
 describe('smoothSpeed', () => {
+  it('resets a moving or rounded residual speed when the GPS reports a stop', () => {
+    expect(smoothSpeed(50, 0)).toBe(0);
+    expect(smoothSpeed(1, 0)).toBe(0);
+    expect(smoothSpeed(20, 2.9)).toBe(0);
+    expect(smoothSpeed(0, 10)).toBe(3.5);
+  });
   it('uses the first reading then applies EMA', () => {
     expect(smoothSpeed(null, 30)).toBe(30);
     expect(smoothSpeed(30, 50, 0.25)).toBe(35);

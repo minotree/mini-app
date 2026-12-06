@@ -58,6 +58,19 @@ try {
     await evaluate(`(async () => {
       const { platform } = await import('/src/platform.ts');
       window.subscriptions = 0; window.cleanups = 0;
+      window.wakeRequests = 0; window.wakeReleases = 0;
+      platform.requestWakeLock = async () => {
+        window.wakeRequests++;
+        if (window.rejectWake) throw Error('Wake lock unavailable');
+        const lock = new EventTarget();
+        lock.released = false;
+        lock.release = async () => {
+          lock.released = true; window.wakeReleases++;
+          lock.dispatchEvent(new Event('release'));
+        };
+        window.hudWakeLock = lock;
+        return lock;
+      };
       platform.subscribe = callback => {
         window.subscriptions++; window.emitPosition = callback;
         return () => { window.cleanups++; };
@@ -65,30 +78,56 @@ try {
       document.querySelector('.disclaimer button').click();
     })()`);
     await waitFor(`!!document.querySelector('.controls') && window.subscriptions === 1`);
+    await waitFor(`document.body.textContent.includes('화면 유지 중') && window.wakeRequests === 1`);
+    await evaluate(`window.hudWakeLock.release()`);
+    await waitFor(`document.body.textContent.includes('화면 유지 해제됨')`);
+    await evaluate(`document.dispatchEvent(new Event('visibilitychange'))`);
+    await waitFor(`window.wakeRequests === 2 && document.body.textContent.includes('화면 유지 중')`);
     assert.equal(await evaluate(`document.querySelector('input[type=color]').value`), '#00ffff', 'Saved settings loaded');
     assert.equal(await evaluate(`document.querySelector('input[type=range]').value`), '1.2');
     await evaluate(`window.emitPosition({kind:'ready',speedKmh:36,accuracy:4})`);
     await waitFor(`document.querySelector('output')?.textContent === '36' && !document.querySelector('.controls')`);
     await evaluate(`window.emitPosition({kind:'ready',speedKmh:0,accuracy:4})`);
     await waitFor(`!!document.querySelector('.controls')`);
-    // Explicit label lookup works with the optional Toss finish button.
+    // Explicit label lookup works with the finish button on both platforms.
     await evaluate(`Array.from(document.querySelectorAll('button')).find(b => b.textContent.includes('반사 모드')).click()`);
     await delay(100);
     assert.equal(await evaluate(`JSON.parse(localStorage.getItem('mini-apps.hud.settings.v1')).mirror`), false);
     assert.equal(await evaluate(`JSON.parse(localStorage.getItem('mini-apps.hud.settings.v1')).fontScale`), 1.2);
-    if (toss) {
+    {
       await evaluate(`document.querySelector('input[type=range]').focus()`);
       await waitFor(`document.querySelector('main').classList.contains('preview-driving')`);
+      assert.equal(await evaluate(`getComputedStyle(document.querySelector('.hud > p')).display`), 'none', 'Preview hides GPS title');
+      assert.equal(await evaluate(`getComputedStyle(document.querySelector('.hud output')).transformOrigin.split(' ')[1] === getComputedStyle(document.querySelector('.hud output')).height`), true, 'Speed grows upward from its bottom edge');
       await evaluate(`document.querySelector('input[type=range]').blur()`);
       await waitFor(`!document.querySelector('main').classList.contains('preview-driving')`);
       await evaluate(`document.querySelector('button.finish').click()`);
       await waitFor(`!!document.querySelector('#completion-title') && window.cleanups === 1`);
+      await waitFor(`window.wakeReleases === 2`);
       await evaluate(`window.emitPosition({kind:'ready',speedKmh:90,accuracy:4})`);
       assert.equal(await evaluate(`!!document.querySelector('#completion-title')`), true);
       await evaluate(`document.querySelector('.completion-actions button').click()`);
       await waitFor(`window.subscriptions === 2 && !!document.querySelector('.controls')`);
+      await waitFor(`window.wakeRequests === 3 && document.body.textContent.includes('화면 유지 중')`);
+      await evaluate(`document.querySelector('button.finish').click()`);
+      await waitFor(`!!document.querySelector('#completion-title')`);
+      await evaluate(`window.rejectWake = true; document.querySelector('.completion-actions button').click()`);
+      await waitFor(`document.body.textContent.includes('화면 유지 불가')`);
+      await evaluate(`document.querySelector('button.finish').click()`);
+      await waitFor(`!!document.querySelector('#completion-title')`);
+      await evaluate(`(async () => {
+        const { platform } = await import('/src/platform.ts');
+        platform.requestWakeLock = () => new Promise(resolve => { window.resolveWake = resolve; });
+        document.querySelector('.completion-actions button').click();
+      })()`);
+      await waitFor(`!!window.resolveWake && !!document.querySelector('button.finish')`);
+      await evaluate(`document.querySelector('button.finish').click()`);
+      await waitFor(`!!document.querySelector('#completion-title')`);
+      const releases = await evaluate(`window.wakeReleases`);
+      await evaluate(`window.hudWakeLock.released = false; window.resolveWake(window.hudWakeLock)`);
+      await waitFor(`window.wakeReleases === ${releases + 1}`);
     }
-    console.log(`${toss ? 'Toss React 18' : 'PWA React 19'}: consent, persisted settings, speed, safety lock${toss ? ', preview, cleanup, restart' : ''} passed`);
+    console.log(`${toss ? 'Toss React 18' : 'PWA React 19'}: consent, persisted settings, speed, safety lock, preview, cleanup, restart passed`);
   }
   assert.deepEqual(errors, [], 'No browser runtime exceptions');
 } finally {

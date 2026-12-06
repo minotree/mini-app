@@ -1,5 +1,19 @@
 # HUD PWA 진행표
 
+## 종료·재시작·운행 크기 미리보기 적용 (2026-12-06)
+
+- 사용자 요청으로 PWA에서도 공통 UI의 사용 종료·같은 설정으로 재시작·안전 안내 복귀와 글자 크기 슬라이더 포커스 중 운행 화면 미리보기를 활성화했다. 종료 시 위치 구독·화면 유지를 해제하며 저장한 표시 설정은 유지한다. 10km/h 이상에서는 종료를 포함한 설정 메뉴를 숨긴다.
+- 기존 토스 스타일의 종료 화면·미리보기·운행 숫자 확대 규칙을 공통 스타일로 옮겼다. 토스의 기존 import 경로는 유지한다.
+- 실행 위치 `D:\DEV\mini-apps`: `pnpm.cmd --filter @mini-apps/hud-pwa test`(6개), 양 앱의 `pnpm.cmd --filter @mini-apps/hud-pwa build`·`pnpm.cmd --filter @mini-apps/hud-toss build`, `pnpm.cmd test:browser:hud`, `git diff --check` 통과. Chrome 모사 검사에서 양 앱의 미리보기 스타일·종료·구독/화면 유지 해제·재시작을 확인했다. 실제 모바일 터치·설치 PWA·서비스 워커 갱신은 미검증이며 커밋·푸시·배포하지 않았다.
+
+## 화면 유지·정차 속도 보완 (2026-12-06)
+
+- 공통 UI에서 HUD 화면에 한해 플랫폼 어댑터의 Screen Wake Lock을 요청한다. 화면 복귀 시 재요청하고 종료·화면 정리 시 해제한다. 늦게 도착한 요청도 정리하며 요청 중·유지 중·해제·사용 불가를 표시한다. 미지원 환경도 HUD는 계속 사용할 수 있다.
+- 공통 속도 보정은 입력 3km/h 미만이면 이전 EMA 값을 버리고 0으로 초기화한다. 정차 입력에도 반올림 잔여값 1km/h가 남던 문제를 수정했다. GPS 갱신 자체가 없거나 오차가 3km/h 이상이면 정차를 확정할 수 없다.
+- 실행 위치 `D:\DEV\mini-apps`: `pnpm.cmd --filter @mini-apps/hud-core test`(5개), `pnpm.cmd --filter @mini-apps/hud-pwa test`(6개), `pnpm.cmd --filter @mini-apps/hud-ui typecheck`, `pnpm.cmd --filter @mini-apps/hud-pwa build`, `pnpm.cmd test:browser:hud`, `git diff --check` 통과. 서비스 워커·precache 5개 생성 확인. 브라우저에서는 화면 유지 API를 모사해 요청·해제·복귀를 확인했다.
+- 참고: [MDN Screen Wake Lock](https://developer.mozilla.org/en-US/docs/Web/API/Screen_Wake_Lock_API)(2026-12-06 확인). API 동작 근거로 참고했으며 외부 코드·콘텐츠·라이브러리는 추가하지 않았다.
+- 미검증: iPhone·Android 화면 자동 잠금 방지, 시스템 절전·화면 복귀, 실제 주행 후 정차 GPS·신호 소실, 설치 PWA·서비스 워커 갱신. 커밋·푸시·배포는 수행하지 않았다.
+
 ## 공통 로직·화면 전환 (2026-12-04)
 
 - `hud-core`의 계산·설정 검증과 `hud-ui`의 React 화면·상태·기본 스타일을 HUD 토스와 공유한다. `platform.ts`는 브라우저 위치 구독·설정 저장을 소유한다. 기존 안전 흐름·위치 API·화면 옵션은 유지했다.

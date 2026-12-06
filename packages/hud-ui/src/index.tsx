@@ -1,5 +1,5 @@
 import { useEffect, useState, type CSSProperties } from 'react';
-import { DEFAULT_HUD_SETTINGS, isDriveSafetyLocked, loadHudSettings, type HudSettings, type HudPlatform, type PositionState } from '@mini-apps/hud-core';
+import { DEFAULT_HUD_SETTINGS, isDriveSafetyLocked, loadHudSettings, type HudSettings, type HudPlatform, type HudWakeLock, type PositionState } from '@mini-apps/hud-core';
 
 type View = 'safety' | 'hud' | 'complete';
 
@@ -23,6 +23,41 @@ export function HudApp({ platform, locationNotice, allowFinish = false, previewO
   const [retryKey, setRetryKey] = useState(0);
   const [previewDriving, setPreviewDriving] = useState(false);
   const [storageError, setStorageError] = useState(false);
+  const [screenLock, setScreenLock] = useState('화면 유지 요청 중');
+
+  useEffect(() => {
+    if (view !== 'hud') return;
+    let active = true;
+    let pending = false;
+    let lock: HudWakeLock | null = null;
+    const request = async () => {
+      if (!active || pending || document.visibilityState !== 'visible' || (lock && !lock.released)) return;
+      pending = true;
+      setScreenLock('화면 유지 요청 중');
+      try {
+        const next = await platform.requestWakeLock();
+        if (!active || document.visibilityState !== 'visible') {
+          void next.release().catch(() => {});
+          return;
+        }
+        lock = next;
+        next.addEventListener('release', () => {
+          if (active && lock === next) setScreenLock('화면 유지 해제됨 · 자동 잠금될 수 있습니다');
+        });
+        setScreenLock(next.released ? '화면 유지 해제됨 · 자동 잠금될 수 있습니다' : '화면 유지 중');
+      } catch {
+        if (active) setScreenLock('화면 유지 불가 · 기기의 자동 잠금 설정을 확인하세요');
+      } finally { pending = false; }
+    };
+    const onVisibility = () => { if (document.visibilityState === 'visible') void request(); };
+    void request();
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => {
+      active = false;
+      document.removeEventListener('visibilitychange', onVisibility);
+      if (lock && !lock.released) void lock.release().catch(() => {});
+    };
+  }, [platform, view]);
 
   useEffect(() => {
     try {
@@ -91,6 +126,7 @@ export function HudApp({ platform, locationNotice, allowFinish = false, previewO
         <p>{speedLabel}</p>
         <output className={`digits-${Math.min(speedDigits, 3)}`} aria-live="polite" style={{ fontWeight: settings.fontWeight }}>{speed}</output>
         <span>km/h</span>
+        <small role="status">{screenLock}</small>
         {position.kind === 'waiting' && <small>{waitingMessage}</small>}
         {position.kind === 'ready' && position.accuracy !== null && <small>정확도 약 ±{position.accuracy}m</small>}
         {position.kind === 'error' && <small role="alert">{position.message} <button className="retry" type="button" onClick={() => setRetryKey((value) => value + 1)}>다시 시도</button></small>}

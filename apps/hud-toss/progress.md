@@ -1,5 +1,20 @@
 # HUD 토스 미니앱 진행표
 
+## 최신 번들 생성 (2026-12-06)
+
+- 사용자 요청으로 실행 위치 `D:\DEV\mini-apps`에서 `pnpm.cmd build:ait:hud`를 실행해 타입 검사·웹 빌드·`.ait` 생성을 완료했다. 최신 화면 유지·정차 0 처리·공통 스타일 변경을 포함한 산출물은 `apps/hud-toss/moduihud.ait`다. 빌드 출력 deploymentId는 `01a24bdd-52a2-7028-9830-4a7ae4ba151f`이며 콘솔 업로드 결과 ID는 아니다.
+- 현재 appName `moduihud`는 여전히 임시값으로 기록돼 있다. 실제 콘솔 등록값 확인 전 업로드하지 않는다. 콘솔 값이 다르면 설정 수정 후 다시 생성해야 한다. 광고는 미포함이며 업로드·검수·출시·실기기 검증·커밋·푸시는 수행하지 않았다.
+
+## PWA 기능 통일에 따른 공통 스타일 이동 (2026-12-06)
+
+- PWA에도 종료·재시작·운행 크기 미리보기를 적용하면서 기존 토스 스타일 규칙을 공통 스타일로 옮겼다. 기존 토스 CSS import 경로는 호환용으로 유지한다. 토스 기능·화면 규칙은 유지하며 검증 기록은 [PWA 진행표](../hud-pwa/progress.md)의 같은 날짜 항목을 따른다.
+
+## 화면 유지·정차 속도 보완 (2026-12-06)
+
+- PWA와 같은 공통 화면 유지 수명주기와 3km/h 미만 정차 입력 우선 처리를 적용했다. 토스 `platform.ts`가 WebView의 화면 유지 API를 주입하며 SDK 권한·위치 구독 설정은 유지했다. 공통 변경·참고 문서는 [PWA 진행표](../hud-pwa/progress.md)의 같은 날짜 기록을 따른다.
+- 실행 위치 `D:\DEV\mini-apps`: `pnpm.cmd --filter @mini-apps/hud-toss test`(8개), `pnpm.cmd --filter @mini-apps/hud-ui typecheck`, `pnpm.cmd --filter @mini-apps/hud-toss build`, `pnpm.cmd test:browser:hud`, `git diff --check` 통과. Chrome React 18 화면에서 화면 유지 요청·해제·복귀, 종료 해제·재시작·요청 실패·종료 뒤 늦게 도착한 요청 해제를 모사 확인했다. 속도 어댑터 검사에서도 이동 뒤 0 입력의 즉시 0 표시를 확인했다.
+- 미검증: 토스 Devtools·iPhone/Android의 실제 화면 유지 API 지원·절전·정차 GPS. 토스 위치 오차로 정차 중 속도가 튈 수 있어 실기기 검증이 필요하다. `.ait` 생성·콘솔 업로드·커밋·푸시·출시는 수행하지 않았다.
+
 ## 공통 로직·화면 전환 (2026-12-04)
 
 - `hud-core`·`hud-ui`로 계산·설정 규칙과 React 화면·상태·공통 스타일을 HUD PWA와 공유한다. 토스 전용 종료 흐름·글자 크기 포커스 미리보기·자릿수 확대·한글 줄바꿈은 옵션과 스타일 확장으로 유지했다. `platform.ts`는 기존 권한 요청·위치 구독·저장을 담당한다.

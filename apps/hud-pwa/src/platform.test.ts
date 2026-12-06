@@ -21,6 +21,8 @@ describe('browser HUD location adapter', () => {
     sample({ coords: { speed: 10, accuracy: 4.2 } });
     sample({ coords: { speed: 20, accuracy: 4.2 } });
     expect(update.mock.calls.map(([value]) => value.speedKmh)).toEqual([36, 49]);
+    sample({ coords: { speed: 0, accuracy: 4.2 } });
+    expect(update.mock.lastCall?.[0].speedKmh).toBe(0);
     stop();
     expect(clearWatch).toHaveBeenCalledWith(42);
   });

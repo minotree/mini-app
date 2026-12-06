@@ -1,5 +1,11 @@
 # mini-apps 전체 진행표
 
+## 전체 작업 커밋·푸시 승인 (2026-12-07)
+
+- 사용자 요청으로 현재 HUD 공통 기능·PWA 기능 통일·양 앱 검증/문서, HUD·메트로놈 토스 번들 생성 기록과 기존 미추적 `docs/universal-remote/` 기획 초안 7개를 커밋해 `origin/main`에 푸시한다. 통합 리모콘은 문서 초안만 추가하며 앱 구현·모바일 준비 폴더 생성은 하지 않는다.
+- 기존 코드 검사·빌드·브라우저 검사 결과는 각 앱 진행표를 따른다. 변경 없는 코드를 다시 검사하지 않고 실행 위치 `D:\DEV\mini-apps`에서 `git diff --check`와 최종 staged diff를 확인한다. `.ait` 산출물은 기존 Git 제외 정책을 유지한다.
+- Cloudflare 자동 배포 성공·공개 PWA 실기기 확인과 토스 콘솔 업로드·검수·출시는 별도 상태다. HUD 실제 appName 확인·실기기 검증은 남아 있다. 감시 경로의 실제 대시보드 설정은 이번 작업에서 변경하지 않았다. 과거 기록의 미수행 표기는 당시 상태이며 이번 커밋·푸시 결과는 Git 이력과 최종 보고를 따른다.
+
 > 앱별 변경 이력·자동 검사·실기기 미검증·다음 작업은 각 앱의 진행표에서 관리한다: [HUD PWA](apps/hud-pwa/progress.md) · [HUD 토스](apps/hud-toss/progress.md) · [Golf](apps/golf-pwa/progress.md) · [운동 메트로놈 PWA](apps/workout-metronome-pwa/progress.md) · [운동 메트로놈 토스](apps/workout-metronome-toss/progress.md)
 
 ## 공유 구조 전환 마무리 (2026-12-04)

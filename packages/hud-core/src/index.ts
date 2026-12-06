@@ -23,7 +23,7 @@ export const speedKmhFromMetersPerSecond = (metersPerSecond: number | null): num
 };
 
 export const smoothSpeed = (previous: number | null, next: number, alpha = 0.35): number =>
-  previous === null ? next : previous + alpha * (next - previous);
+  next < 3 ? 0 : previous === null ? next : previous + alpha * (next - previous);
 
 export const isDriveSafetyLocked = (speedKmh: number): boolean => speedKmh >= DRIVE_LOCKOUT_SPEED_KMH;
 
@@ -62,7 +62,14 @@ export type PositionState =
 
 // Subscribers return immediately; asynchronous permission work must respect cleanup.
 export type HudPlatform = {
+  requestWakeLock: () => Promise<HudWakeLock>;
   subscribe: (onPosition: (position: PositionState) => void) => () => void;
   readSettings: () => string | null;
   writeSettings: (value: string) => void;
+};
+
+export type HudWakeLock = {
+  released: boolean;
+  release: () => Promise<void>;
+  addEventListener: (type: 'release', listener: () => void) => void;
 };

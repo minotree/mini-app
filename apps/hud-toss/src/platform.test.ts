@@ -44,6 +44,8 @@ describe('Toss HUD lifecycle', () => {
       { kind: 'ready', speedKmh: 20, accuracy: 4 },
       { kind: 'ready', speedKmh: 27, accuracy: 4 },
     ]);
+    sample({ speedKmh: 0, accuracy: 4 });
+    expect(positions.at(-1)).toEqual({ kind: 'ready', speedKmh: 0, accuracy: 4 });
     stop();
     expect(cleanup).toHaveBeenCalledOnce();
   });
