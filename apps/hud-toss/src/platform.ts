@@ -1,8 +1,9 @@
-import { requestPermission } from '@apps-in-toss/web-framework';
+import { requestPermission, Screen } from '@apps-in-toss/web-framework';
 import { SETTINGS_STORAGE_KEY, smoothSpeed, type HudPlatform } from '@mini-apps/hud-core';
 import { watchSpeed } from './location';
 
 export const platform: HudPlatform = {
+  closeApp: () => Screen.close(),
   requestWakeLock: () => navigator.wakeLock.request('screen'),
   readSettings: () => localStorage.getItem(SETTINGS_STORAGE_KEY),
   writeSettings: (value) => localStorage.setItem(SETTINGS_STORAGE_KEY, value),

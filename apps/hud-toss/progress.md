@@ -1,5 +1,36 @@
 # HUD 토스 미니앱 진행표
 
+## 정사각형 로고 v2 아이콘 교체 (2026-12-07)
+
+- 사용자가 심사 지적 수정용으로 지정한 `assets/store/app-icon-original-v2.png`(1254×1254 RGB PNG)에서 `app-icon-600.png`를 600×600 RGB PNG로 교체했다. 기존 Pillow 12.1.1 LANCZOS로 정사각형 비율을 유지해 축소했으며 둥근 마스크·여백·투명도를 추가하지 않았다. 신규 패키지는 설치하지 않았다.
+- 검증 실행 위치 `D:\DEV\mini-apps`: Python/Pillow로 PNG 구조·실제 크기·RGB 형식과 네 모서리 픽셀을 확인했다. 좌상·우상·좌하·우하 순서 RGB는 `(0,0,0)`, `(0,0,0)`, `(1,3,2)`, `(1,3,1)`로 배경이 끝까지 채워져 있으며 흰색 여백·투명 모서리가 없다. `git diff --check` 통과.
+- 두 원본은 모두 보존하고 작업 전후 SHA256 일치를 확인했다. 기존 원본 `28ebbe8d4b2dce0f36f39df5ba01a6a3a7aa0a36d6848b6293f1306f12e61950`, v2 원본 `036dc1e786d801819baaf365c94bc3efff5bb012c46786f88bfbd6db8e489714`. 출처·권리 근거는 사용자의 저장소 원본 지정 및 아이콘 가공 요청(2026-12-07)이며 외부 자료·AI 이미지 생성은 사용하지 않았다. 원본 최초 제작·제3자 권리 증빙은 별도 제공되지 않았다.
+- 토스 소스·설정·종료 심사 수정은 유지했다. `.ait`는 재생성하지 않았고 기존 번들 SHA256 `AE67673CF0F323BDFD92955A822AA9C045C6891A544CD1DFF88962B58551B5FC`도 일치한다. 커밋·푸시·콘솔 업로드·배포는 하지 않았다. 콘솔 및 실제 토스 앱의 새 로고 표시는 미검증이다. PWA 아이콘 교체 결과는 [PWA 진행표](../hud-pwa/progress.md)의 v2 기록을 따른다.
+
+## 심사 수정 반영 신규 제출용 번들 생성 (2026-12-07)
+
+- 사용자 승인 범위에 따라 실행 위치 `D:\DEV\mini-apps`에서 `pnpm.cmd build:ait:hud`를 실행했다. 타입 검사·Vite 웹 빌드·`ait build`가 완료됐으며 외부 명령의 `$LASTEXITCODE`와 실행 프로세스 종료 코드는 모두 `0`이다. 기존 소스·설정은 변경하지 않았다.
+- `apps-in-toss.config.ts`의 appName은 `moduihud`로 확인했다. 빌드 출력 파일도 `moduihud.ait`이며 출력 deploymentId는 `01a24f99-b8b2-7687-a827-272908737bb3`이다. 이는 로컬 빌드 식별자이며 콘솔 업로드 결과가 아니다.
+- 산출물: `D:\DEV\mini-apps\apps\hud-toss\moduihud.ait`, 크기 `73,278 bytes`, 이번 빌드 기록 시각(LastWriteTime) `2026-12-07 17:23:24 KST`. 기존 파일을 덮어써 파일시스템 최초 생성 시각(CreationTime)은 `2026-11-04 13:35:02 KST`로 유지된다.
+- SHA256: `AE67673CF0F323BDFD92955A822AA9C045C6891A544CD1DFF88962B58551B5FC`. 같은 실행 위치에서 `Get-Item -LiteralPath apps/hud-toss/moduihud.ait`와 `Get-FileHash -LiteralPath apps/hud-toss/moduihud.ait -Algorithm SHA256`으로 확인했다. `git diff --check` 통과(기존 파일의 LF→CRLF 안내만 출력).
+- 이전 심사 수정의 종료·재개 동작을 포함한 로컬 제출 파일 생성까지 완료했다. 신규 번들의 토스 실기기 검증은 미실행이며 콘솔 등록 appName 대조는 이번에 수행하지 않았다. Git 커밋·푸시·콘솔 업로드·재검토 요청·PWA 배포는 하지 않았다. 이전 작업의 변경 파일과 원본 이미지는 보존했다.
+
+## 검토 지적에 따른 종료·계속 이용하기 수정 (2026-12-07)
+
+- 종료 확인 화면의 초록색 주 버튼을 `종료하기`, 테두리 보조 버튼을 `계속 이용하기`로 변경했다. 주 버튼은 `platform.closeApp`으로 실제 미니앱 종료를 요청한다. 보조 버튼은 안전 안내로 돌아가지 않고 기존 설정으로 HUD를 재개한다. 종료 요청 중 두 버튼을 비활성화하고 동기 중복 호출도 차단하며, 실패 시 종료 화면에서 재시도·토스 상단 닫기 안내를 표시한다. 광고는 추가하지 않았다.
+- 설치된 `@apps-in-toss/web-framework/package.json`의 3.9.0과 `dist/index.d.cts`·`dist/index.js`를 확인했다. 어댑터에서 `Screen.close(): Promise<void>`를 사용하며 같은 SDK의 `closeView`는 deprecated다. [공식 Screen.close 문서](https://developers-apps-in-toss.toss.im/documentation/sdk/domains-api/screen/screen.close)는 현재 화면을 닫아 서비스를 종료하는 용도와 WebView import 예제를 제공한다(2026-12-07 확인). 공식 문서는 동작 확인 근거로 참조했으며 외부 코드·이미지·패키지는 추가하지 않았다.
+- `hud-core`의 플랫폼 계약에 선택형 `closeApp`만 추가하고 `hud-ui`는 해당 기능이 제공될 때 종료·재개 버튼을 사용한다. SDK 호출은 토스 어댑터에만 둔다. PWA 어댑터는 변경하지 않아 기존 `같은 설정으로 다시 시작`·`안전 안내 다시 보기`를 유지한다. 위치 권한·속도 계산·설정 저장은 유지했다.
+- 검증 실행 위치 `D:\DEV\mini-apps`: `pnpm.cmd --filter @mini-apps/hud-toss typecheck`, `pnpm.cmd --filter @mini-apps/hud-toss test`(10개), `pnpm.cmd --filter @mini-apps/hud-toss build`, `pnpm.cmd --filter @mini-apps/hud-pwa typecheck`, `pnpm.cmd --filter @mini-apps/hud-pwa test`(6개), `pnpm.cmd --filter @mini-apps/hud-pwa build`, `pnpm.cmd --filter @mini-apps/hud-core typecheck`, `pnpm.cmd --filter @mini-apps/hud-ui typecheck`, `pnpm.cmd --filter @mini-apps/hud-core test`(5개), `git diff --check` 통과. PWA 서비스 워커·Workbox·precache 8개 생성 확인.
+- 같은 실행 위치에서 `pnpm.cmd dev:hud:toss`·`pnpm.cmd dev:hud`를 실행하고 `pnpm.cmd test:browser:hud`로 Chrome headless React 18/19 회귀 검사를 통과했다. 샌드박스 내 Chrome 디버깅 연결은 `Runtime.enable`에서 종료되어 검사 실패했고, 승인된 외부 실행으로 통과했다. 모의 종료 API 호출·실패 안내·연속 클릭 방지, 확인 화면의 위치 구독·화면 유지 해제, 재개 시 각각 한 번 복구와 설정 유지, 권한 동의 전 위치 미요청·속도별 설정 잠금, 뒤늦게 완료된 화면 유지 요청 해제를 확인했다. 단위 검사에서 SDK 위임·실패 전파·구독 해제 후 재구독도 확인했다.
+- 미검증: 토스 Devtools 수동 조작, 실제 iOS/Android 토스 앱의 `Screen.close()` 종료·복귀 및 실제 위치/화면 유지 해제·복구, 설치 PWA 서비스 워커 업데이트. `.ait` 재생성·커밋·푸시·콘솔 업로드·재검토 요청·배포는 하지 않았다. 앞선 로고 변경 및 사용자 원본 파일은 보존했다.
+
+## 공통 앱 로고 600px 파일 준비 (2026-12-07)
+
+- 사용자 지정 `assets/store/app-icon-original.png`(1254×1254 RGB PNG)는 보존하고 같은 폴더에 `app-icon-600.png`(600×600 RGB PNG)를 생성했다. 기존 Pillow 12.1.1의 LANCZOS로 비율을 유지해 축소했으며 신규 패키지는 설치하지 않았다.
+- 검증 실행 위치 `D:\DEV\mini-apps`: Pillow로 실제 크기·PNG 디코딩을 확인하고 원본 SHA-256의 작업 전후 일치를 확인했다. `git diff --check` 통과. 원본 해시·사용 요청에 근거한 출처/권리 기록과 PWA 적용·검증은 [PWA 진행표](../hud-pwa/progress.md)의 같은 날짜 기록을 따른다.
+- 토스 소스·SDK 설정은 수정하지 않았고 재빌드·`.ait` 생성·콘솔 로고 등록·업로드·실기기 검증은 수행하지 않았다. 이번 결과는 콘솔 등록용 이미지 준비이며 런타임 로고 변경이나 출시 완료를 뜻하지 않는다. 커밋·푸시·배포하지 않았다.
+
+
 ## 최신 번들 생성 (2026-12-06)
 
 - 사용자 요청으로 실행 위치 `D:\DEV\mini-apps`에서 `pnpm.cmd build:ait:hud`를 실행해 타입 검사·웹 빌드·`.ait` 생성을 완료했다. 최신 화면 유지·정차 0 처리·공통 스타일 변경을 포함한 산출물은 `apps/hud-toss/moduihud.ait`다. 빌드 출력 deploymentId는 `01a24bdd-52a2-7028-9830-4a7ae4ba151f`이며 콘솔 업로드 결과 ID는 아니다.

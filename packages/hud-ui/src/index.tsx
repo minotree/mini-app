@@ -1,4 +1,4 @@
-import { useEffect, useState, type CSSProperties } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { DEFAULT_HUD_SETTINGS, isDriveSafetyLocked, loadHudSettings, type HudSettings, type HudPlatform, type HudWakeLock, type PositionState } from '@mini-apps/hud-core';
 
 type View = 'safety' | 'hud' | 'complete';
@@ -24,6 +24,19 @@ export function HudApp({ platform, locationNotice, allowFinish = false, previewO
   const [previewDriving, setPreviewDriving] = useState(false);
   const [storageError, setStorageError] = useState(false);
   const [screenLock, setScreenLock] = useState('화면 유지 요청 중');
+  const closingRef = useRef(false);
+  const [closing, setClosing] = useState(false);
+  const [closeError, setCloseError] = useState(false);
+
+  const closeApp = async () => {
+    if (!platform.closeApp || closingRef.current) return;
+    closingRef.current = true;
+    setClosing(true);
+    setCloseError(false);
+    try { await platform.closeApp(); }
+    catch { setCloseError(true); }
+    finally { closingRef.current = false; setClosing(false); }
+  };
 
   useEffect(() => {
     if (view !== 'hud') return;
@@ -112,9 +125,15 @@ export function HudApp({ platform, locationNotice, allowFinish = false, previewO
           <h1 id="completion-title">위치 확인을 종료했습니다</h1>
           <p>GPS 위치 구독을 해제했습니다. 다시 사용할 때는 기기를 안전하게 고정하고 정차 상태에서 표시 방향을 확인하세요.</p>
           <div className="completion-actions">
-            <button type="button" onClick={() => setView('hud')}>같은 설정으로 다시 시작</button>
-            <button className="secondary" type="button" onClick={() => setView('safety')}>안전 안내 다시 보기</button>
+            {platform.closeApp ? <>
+              <button type="button" disabled={closing} onClick={() => void closeApp()}>종료하기</button>
+              <button className="secondary" type="button" disabled={closing} onClick={() => { setCloseError(false); setView('hud'); }}>계속 이용하기</button>
+            </> : <>
+              <button type="button" onClick={() => setView('hud')}>같은 설정으로 다시 시작</button>
+              <button className="secondary" type="button" onClick={() => setView('safety')}>안전 안내 다시 보기</button>
+            </>}
           </div>
+          {closeError && <p role="alert">앱을 종료하지 못했습니다. 다시 종료하거나 토스 상단 닫기 버튼을 이용해 주세요.</p>}
         </section>
       </main>
     );

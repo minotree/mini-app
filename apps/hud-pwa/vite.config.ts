@@ -9,12 +9,17 @@ export default defineConfig({
     VitePWA({
       registerType: 'autoUpdate',
       manifest: {
-        name: 'HUD',
-        short_name: 'HUD',
+        name: '모두의 HUD',
+        short_name: '모두의 HUD',
         description: 'GPS 속도를 표시하는 참고용 스마트폰 HUD',
         display: 'standalone',
         background_color: '#050806',
-        theme_color: '#050806'
+        theme_color: '#050806',
+        icons: [
+          { src: '/icons/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
+          { src: '/icons/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
+          { src: '/icons/icon-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' }
+        ]
       }
     })
   ]

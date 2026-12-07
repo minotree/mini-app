@@ -1,14 +1,35 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { PositionState } from '@mini-apps/hud-core';
 
-const mocks = vi.hoisted(() => ({ permission: vi.fn(), watch: vi.fn() }));
-vi.mock('@apps-in-toss/web-framework', () => ({ requestPermission: mocks.permission }));
+const mocks = vi.hoisted(() => ({ permission: vi.fn(), watch: vi.fn(), close: vi.fn() }));
+vi.mock('@apps-in-toss/web-framework', () => ({ requestPermission: mocks.permission, Screen: { close: mocks.close } }));
 vi.mock('./location', () => ({ watchSpeed: mocks.watch }));
 import { platform } from './platform';
 
 afterEach(() => vi.resetAllMocks());
 
 describe('Toss HUD lifecycle', () => {
+  it('closes the mini-app using Screen.close and propagates errors', async () => {
+    mocks.close.mockResolvedValueOnce(undefined).mockRejectedValueOnce(new Error('bridge failed'));
+    await platform.closeApp!();
+    expect(mocks.close).toHaveBeenCalledOnce();
+    await expect(platform.closeApp!()).rejects.toThrow('bridge failed');
+  });
+
+  it('resumes with a fresh subscription after cleanup', async () => {
+    mocks.permission.mockResolvedValue('allowed');
+    const cleanup = vi.fn();
+    mocks.watch.mockReturnValue(cleanup);
+    const stop = platform.subscribe(vi.fn());
+    await Promise.resolve();
+    stop();
+    const resumed = platform.subscribe(vi.fn());
+    await Promise.resolve();
+    expect(cleanup).toHaveBeenCalledOnce();
+    expect(mocks.watch).toHaveBeenCalledTimes(2);
+    resumed();
+    expect(cleanup).toHaveBeenCalledTimes(2);
+  });
   it('does not subscribe if permission resolves after leaving the HUD', async () => {
     let resolve!: (value: string) => void;
     mocks.permission.mockReturnValue(new Promise<string>((done) => { resolve = done; }));

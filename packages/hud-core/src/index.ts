@@ -62,6 +62,7 @@ export type PositionState =
 
 // Subscribers return immediately; asynchronous permission work must respect cleanup.
 export type HudPlatform = {
+  closeApp?: () => Promise<void>;
   requestWakeLock: () => Promise<HudWakeLock>;
   subscribe: (onPosition: (position: PositionState) => void) => () => void;
   readSettings: () => string | null;
