@@ -1,5 +1,24 @@
 # 운동 메트로놈 PWA 진행표
 
+## 설치 수정 커밋·푸시 승인 (2026-12-13)
+
+- 사용자 명시 승인으로 PWA 설치 매니페스트·토스와 동일한 설치 아이콘·이 진행 기록을 커밋해 `origin/main`에 푸시한다. 아래의 커밋·푸시 미수행 표기는 각 작업 당시 상태다. 기존 루트 `progress.md`의 HUD 마무리 변경은 이번 커밋에서 제외한다.
+- 실행 위치 `D:\DEV\mini-apps`: `git diff --check`와 최종 diff 확인. 직전 타입 검사·테스트 10개·최종 아이콘 적용 빌드 통과 결과를 사용한다. 앱 폴더 변경이므로 기존 Cloudflare Workers Builds 감시 범위에 포함되며, 자동 배포 성공·공개 사이트 반영·실기기 설치는 별도 확인 대상이다.
+
+## 토스와 PWA 설치 아이콘 통일 (2026-12-13)
+
+- 사용자 요청으로 PWA 아이콘을 토스 등록용 `apps/workout-metronome-toss/assets/moduibeat-logo-600.png`와 동일한 이미지로 교체했다. 원본의 색상·구도·형태를 유지하고 System.Drawing으로 192·512픽셀로 축소했다. 앞서 직접 작성한 도형 아이콘은 대체됐다.
+- 생성 도구·입력 자료·권리 검토의 기준은 [토스 진행표](../workout-metronome-toss/progress.md)의 2026-11-04 로고 기록이다. 새 AI 생성·외부 자료 추가는 없으며 기존 상표 유사성 최종 검토 대기 상태를 유지한다.
+- 실행 위치 `D:\DEV\mini-apps`: `pnpm.cmd --filter @mini-apps/workout-metronome-pwa build`, `git diff --check` 검증. 축소 아이콘 시각 확인 및 생성 매니페스트의 크기·경로 확인. 실제 기기 설치·공개 사이트 반영은 미검증이며 커밋·푸시·배포 미수행.
+
+## Chrome PWA 설치 조건 보완 (2026-12-13)
+
+- 사용자 제보: Chrome 설치·바로가기에서 설치 불가 메시지 표시. 공개 production 매니페스트와 로컬 설정 모두 `icons` 누락을 확인했다. 설치 조건 근거: [MDN](https://developer.mozilla.org/en-US/docs/Web/Progressive_web_apps/Guides/Making_PWAs_installable) (2026-12-13 확인).
+- 변경: `vite.config.ts`에 192·512픽셀 PNG 아이콘, 앱 ID·시작 URL·범위를 지정했다. `public/icons/`의 메트로놈 도형은 Codex가 System.Drawing으로 직접 작성했다(2026-12-13, 세부 모델명 미제공). 외부 이미지·폰트·입력 자료 없이 작성했으며 제3자 이미지·상표를 복제하지 않았음을 검토했다.
+- 실행 위치 `D:\DEV\mini-apps`: `pnpm.cmd --filter @mini-apps/workout-metronome-pwa build`(타입 검사 포함), `pnpm.cmd --filter @mini-apps/workout-metronome-pwa test`(10개), `git diff --check` 통과. 서비스 워커 precache 7개를 확인했다.
+- 같은 위치에서 `pnpm.cmd preview:metronome` 실행 후 기존 `scripts/browser-cdp.mjs`를 이용한 일회성 Chrome CDP 검사: `Page.getInstallabilityErrors` 오류 0건, 아이콘 실제 크기 192·512, 서비스 워커 activated, 오프라인 새로고침 후 홈 표시 통과. 아이콘 시각 확인 완료.
+- 로컬 수정만 완료. 커밋·푸시·배포 미수행. 공개 사이트 반영 후 Android Chrome 실제 설치·바로가기·실행 및 기존 서비스 워커 갱신 확인이 필요하다. 자동 검사만으로 사용자 기기 오류 해소를 확정하지 않는다.
+
 ## 공통 오디오 재시작 보완 (2026-12-06)
 
 - 후속 사용자 요청으로 이번 공통 오디오 수정·회귀 검사·양 앱 진행 기록을 커밋해 `main`에 푸시하는 범위를 승인받았다. Cloudflare 자동 배포 성공과 공개 PWA 실기기 확인은 별도 확인 대상이다. 토스 콘솔 업로드·출시는 승인 범위에 포함하지 않는다.
