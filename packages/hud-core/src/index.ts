@@ -22,7 +22,7 @@ export const speedKmhFromMetersPerSecond = (metersPerSecond: number | null): num
   return rawKmh < 3 ? 0 : Math.round(rawKmh);
 };
 
-export const smoothSpeed = (previous: number | null, next: number, alpha = 0.35): number =>
+export const smoothSpeed = (previous: number | null, next: number, alpha = 0.60): number =>
   next < 3 ? 0 : previous === null ? next : previous + alpha * (next - previous);
 
 export const isDriveSafetyLocked = (speedKmh: number): boolean => speedKmh >= DRIVE_LOCKOUT_SPEED_KMH;

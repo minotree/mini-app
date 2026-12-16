@@ -20,7 +20,7 @@ export function estimateSpeed(previous: Fix | null, current: Fix): number | null
 export function watchSpeed(onUpdate: (sample: SpeedSample) => void, onError: () => void): () => void {
   let previous: Fix | null = null;
   return Device.subscribeLocation({
-    options: { accuracy: Accuracy.High, timeInterval: 3000, distanceInterval: 0 },
+    options: { accuracy: Accuracy.High, timeInterval: 2000, distanceInterval: 0 },
     onEvent: (location) => {
       const current: Fix = { ...location.coords, timestamp: location.timestamp };
       onUpdate({ speedKmh: estimateSpeed(previous, current), accuracy: current.accuracy });
