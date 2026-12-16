@@ -64,3 +64,19 @@ button:disabled, input:disabled { cursor: not-allowed; opacity: 0.55; }
   .hud-shell.driving .hud output.digits-2, .hud-shell.preview-driving .hud output.digits-2 { font-size: min(30vw, 68vh); }
   .hud-shell.driving .hud output.digits-3, .hud-shell.preview-driving .hud output.digits-3 { font-size: min(22vw, 68vh); }
 }
+
+.hud > p, .hud > span {
+  color: #e7f7eb;
+  text-shadow: none;
+}
+
+.hud-shell:not(.driving):not(.preview-driving) .hud output {
+  font-size: min(calc(clamp(7rem, 42vw, 20rem) * var(--hud-font-scale)), 32dvh);
+  transform: none;
+}
+
+@media (orientation: landscape) {
+  .hud-shell:not(.driving):not(.preview-driving) .hud output {
+    font-size: min(calc(clamp(5rem, 30vh, 11rem) * var(--hud-font-scale)), 32dvh);
+  }
+}
