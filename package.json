@@ -14,6 +14,8 @@
     "dev:golf": "pnpm --filter @mini-apps/golf-pwa dev",
     "preview:golf": "pnpm --filter @mini-apps/golf-pwa preview",
     "dev:metronome": "pnpm --filter @mini-apps/workout-metronome-pwa dev",
+    "dev:metronome:android": "pnpm --filter @mini-apps/workout-metronome-mobile dev",
+    "build:aab:metronome": "pnpm --filter @mini-apps/workout-metronome-mobile bundle:android",
     "preview:metronome": "pnpm --filter @mini-apps/workout-metronome-pwa preview",
     "dev:metronome:toss": "pnpm --filter @mini-apps/workout-metronome-toss dev",
     "preview:metronome:toss": "pnpm --filter @mini-apps/workout-metronome-toss preview",

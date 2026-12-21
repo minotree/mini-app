@@ -1,5 +1,9 @@
 # 구조 결정
 
+## 메트로놈 Android (2026-12-21)
+
+`apps/workout-metronome-mobile`은 공통 `metronome-core`, `metronome-ui`, `metronome-ui/web`를 소비한다. Capacitor 진입점, Android 권한·위치·진동, 앱 ID·서명·번들 설정은 모바일 패키지가 관리한다. React는 Vite에서 앱 버전으로 해석한다. Web Audio, 설정 저장, 운동 복구, 화면 유지 및 날씨는 기존 공유 코드로 처리한다.
+
 ## 2026-12-04 — 폴더 구분과 배포 후속 작업
 
 현재의 평면 구조를 유지한다. `apps/<프로젝트>-<플랫폼>`은 플랫폼 진입점·SDK·고유 화면·빌드 설정, `packages/<프로젝트>-<역할>`은 같은 제품의 공통 로직·UI를 담당한다. 프로젝트별 중첩 폴더로 이동하거나 기존 메트로놈 이름을 변경하지 않았다.

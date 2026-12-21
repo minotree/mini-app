@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type InputHTMLAttributes, type ButtonHTMLAttributes, type ComponentType } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type InputHTMLAttributes, type ButtonHTMLAttributes, type ComponentType, type ReactNode } from 'react';
 import { CALORIE_ACTIVITIES, DEFAULT_SETTINGS, TEMPO_PRESETS, beatIntervalMs, clampTempo, estimateCalories, intervalPlanFor, intervalPosition, intervalTotalSeconds, isAccentBeat, loadSettings, normalizeIntervalPlan, parseWorkoutRuntime, runtimeRemaining, type BeatSound, type CalorieActivity, type IntervalMode, type MetronomeSettings, type WorkoutRuntime, type LocationSnapshot, type WeatherForecast } from '@mini-apps/metronome-core';
 import { activateAudioContext, playBeat, playWhistle, type MetronomePlatform } from './web';
 
@@ -13,6 +13,7 @@ export type MetronomeAppProps = {
   platform: MetronomePlatform;
   Button?: ComponentType<ActionButtonProps>;
   backgroundNotice?: string;
+  settingsFooter?: ReactNode;
 };
 
 const intervalEdgesFor = (settings: MetronomeSettings) => ({
@@ -80,7 +81,7 @@ const HELP_TEXT = {
 } as const;
 type HelpId = keyof typeof HELP_TEXT;
 
-export function MetronomeApp({ platform, Button = NativeButton,
+export function MetronomeApp({ platform, Button = NativeButton, settingsFooter,
   backgroundNotice = '화면 잠금·앱 전환 시 소리 재생은 기기와 브라우저 환경에 따라 중단될 수 있습니다.' }: MetronomeAppProps) {
   const [storageError, setStorageError] = useState(false);
   const readStorage = (key: string) => { try { return platform.storage.getItem(key); } catch { return null; } };
@@ -493,6 +494,7 @@ export function MetronomeApp({ platform, Button = NativeButton,
         </details>
         {started && <p className="resume-note">일시정지된 운동 · 남은 시간 {formatTime(remaining)}</p>}
         {audioError && <p role="alert">소리를 시작할 수 없습니다. 기기 소리 설정을 확인해 주세요.</p>}
+        {settingsFooter}
       </div>
       <div className="bottom-action">{started && <Button variant="weak" onClick={reset}>초기화</Button>}<Button display="block" onClick={() => void start()}>{started ? '운동 이어하기' : '운동 시작'}</Button></div>
     </>}

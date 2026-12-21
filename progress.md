@@ -1,5 +1,9 @@
 # mini-apps 전체 진행표
 
+## 메트로놈 Android (2026-12-21)
+
+- 메트로놈 공통 화면과 운동 로직을 재사용하는 Android 앱을 추가했다. 빌드·실기기·Google Play 진행 상태는 [Android 진행표](apps/workout-metronome-mobile/progress.md)를 따른다.
+
 ## 전체 작업 커밋·푸시 승인 (2026-12-07)
 
 - 사용자 요청으로 현재 HUD 공통 기능·PWA 기능 통일·양 앱 검증/문서, HUD·메트로놈 토스 번들 생성 기록과 기존 미추적 `docs/universal-remote/` 기획 초안 7개를 커밋해 `origin/main`에 푸시한다. 통합 리모콘은 문서 초안만 추가하며 앱 구현·모바일 준비 폴더 생성은 하지 않는다.

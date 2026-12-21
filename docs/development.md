@@ -1,5 +1,18 @@
 # 개발·실행·Git 명령어
 
+## 메트로놈 Android
+
+PowerShell 실행 위치는 저장소 루트 `D:\DEV\mini-apps`다.
+
+| 작업 | 명령 |
+| --- | --- |
+| 웹 개발 서버, 포트 5184 | `pnpm.cmd dev:metronome:android` |
+| 타입 검사 | `pnpm.cmd --filter @mini-apps/workout-metronome-mobile typecheck` |
+| 웹 자산 빌드 및 Android 동기화 | `pnpm.cmd --filter @mini-apps/workout-metronome-mobile android:sync` |
+| 서명된 Google Play 번들 생성 | `pnpm.cmd build:aab:metronome` |
+
+SDK·업로드 서명 파일·AAB 경로는 [Android 앱 지침](../apps/workout-metronome-mobile/AGENTS.md)을 따른다.
+
 이 문서는 `mini-apps`의 실제 실행 명령을 모은 기준 문서다. 앱이나 서버를 추가·제거하거나 포트·배포 흐름이 바뀌면 같은 변경에서 이 문서, 루트 `package.json` 스크립트, 루트 `AGENTS.md`, 해당 앱의 `AGENTS.md`와 `progress.md`를 함께 갱신한다. 전체 상태에 영향을 주면 루트 `progress.md`도 갱신한다.
 
 이 문서의 PowerShell 명령은 별도 실행 위치를 밝히지 않은 경우 모두 저장소 루트 `D:\DEV\mini-apps`에서 실행한다. 앱 폴더 등 다른 위치에서 실행해야 하는 명령은 해당 절에 `실행 위치`를 별도로 명시한다. 새 명령을 추가할 때도 코드 블록에는 `cd <실행 위치>`를 먼저 적고, 표나 인라인 명령에는 절 단위 또는 명령별 실행 위치를 함께 기록한다.

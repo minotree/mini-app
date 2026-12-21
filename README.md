@@ -1,6 +1,6 @@
 # mini-apps
 
-작은 단일 목적 앱을 pnpm workspace로 관리한다. 같은 제품의 PWA·토스·Capacitor 기반 Android/iOS는 공통 비즈니스 로직과 React 화면을 최대한 재사용하고, 권한·SDK·빌드·배포는 플랫폼별로 분리한다. HUD는 `packages/hud-core`·`packages/hud-ui`, 메트로놈은 토스 기준의 `packages/metronome-core`·`packages/metronome-ui`를 PWA·토스가 공유한다. Golf 전환과 모바일 구현은 후속 작업이다. 전환 기준은 [구조 결정](docs/architecture.md)을 따른다.
+작은 단일 목적 앱을 pnpm workspace로 관리한다. 같은 제품의 PWA·토스·Capacitor 기반 모바일 앱은 공통 비즈니스 로직과 React 화면을 최대한 재사용하고, 권한·SDK·빌드·배포는 플랫폼별로 분리한다. HUD PWA·토스는 `packages/hud-core`·`packages/hud-ui`를 사용하고, 메트로놈 PWA·토스·Android는 `packages/metronome-core`·`packages/metronome-ui`를 사용한다. 전환 기준은 [구조 결정](docs/architecture.md)을 따른다.
 
 현재 앱은 `apps/hud-pwa`의 스마트폰 HUD PWA, `apps/hud-toss`의 HUD 토스 미니앱, `apps/golf-pwa`의 런치 분석 MVP, `apps/workout-metronome-pwa`의 운동용 메트로놈 PWA, `apps/workout-metronome-toss`의 토스 미니앱이다. 메트로놈은 실내·실외 선택, 공통 BPM 템포, 실제 추 움직임을 제공하며 실외 운동 화면에서는 위치 기반 참고 속도를 표시한다.
 
@@ -32,6 +32,10 @@ pnpm.cmd build:ait:metronome:live
 ```
 
 메트로놈 토스 `.ait`는 일반 명령에서 광고를 넣지 않는다. 광고 QR 테스트는 `:test`, 운영 광고가 포함된 출시 후보 생성은 `:live`를 사용한다. 생성만으로 업로드·출시되지는 않는다.
+
+## 메트로놈 Android
+
+`apps/workout-metronome-mobile`은 PWA·토스와 운동 로직 및 React 화면을 공유한다. 저장소 루트 `D:\DEV\mini-apps`에서 `pnpm.cmd dev:metronome:android`로 웹 화면을 실행하고 `pnpm.cmd build:aab:metronome`으로 서명된 Google Play용 AAB를 생성한다. 로컬 업로드 키와 실행 환경은 [Android 앱 지침](apps/workout-metronome-mobile/AGENTS.md)을 따른다.
 
 ## Cloudflare Workers 배포 준비
 

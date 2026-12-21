@@ -9,7 +9,7 @@
 | 첫 앱 / 핵심 흐름 | HUD PWA: 안전 고지 후 위치 권한을 요청해 GPS 속도를 표시하고, 반사·색상·글자 크기/두께 설정을 제공한다. |
 | 다음 앱 후보 / 첫 범위 | Golf PWA: 사용자는 클럽만 선택하고 안내에 따라 스윙. 앱이 타구 영상에서 클럽 헤드 속도·임팩트 각도·볼 스피드 등을 자동 산출해 방향각·비거리를 추정. 스윙 모션·포즈 분석은 후속. |
 | 플랫폼 순서 | 기본 개발은 PWA → 토스 미니앱 → Android/iOS 하이브리드 순서로 진행하되, 운동 메트로놈의 첫 출시는 토스 미니앱을 우선한다. |
-| 플랫폼 상태 | HUD·Golf·운동 메트로놈 PWA를 구현했다. 운동 메트로놈 토스 미니앱과 HUD 토스 미니앱은 독립 패키지다. HUD 토스는 첫 구현·로컬 빌드까지 완료했으며 Devtools 화면 조작·토스 실기기·콘솔 업로드·출시는 미검증이다. Android·iOS 하이브리드 앱은 미착수이며 준비 폴더도 만들지 않는다. |
+| 플랫폼 상태 | HUD·Golf·운동 메트로놈 PWA를 구현했다. 운동 메트로놈 토스 미니앱과 HUD 토스 미니앱은 독립 패키지다. HUD 토스는 첫 구현·로컬 빌드까지 완료했으며 Devtools 화면 조작·토스 실기기·콘솔 업로드·출시는 미검증이다. 운동 메트로놈 Android는 Capacitor 패키지로 구현했다. 다른 Android 앱과 iOS는 미착수다. |
 | 데이터·인증 | 현재 로컬 브라우저 설정과 위치 정보만 사용한다. Supabase는 계정 동기화·원격 데이터가 확정될 때 검토한다. |
 | 호스팅·서버 | PWA 배포는 원칙적으로 Cloudflare Workers Static Assets와 GitHub `main` 자동 배포를 사용한다. HUD·Golf·운동 메트로놈 PWA의 Worker가 모두 GitHub 저장소에 연결되어 있고 배포 이력이 있다(2026-11-03 사용자 제공 Cloudflare 대시보드 화면 기준). 메트로놈 Production Worker는 `mini-apps-workout-metronome`이며 `https://mini-apps-workout-metronome.minotree0902.workers.dev`에서 제공한다. Golf Worker는 `mini-apps-golf`이며 공개 주소는 `https://mini-apps-golf.minotree0902.workers.dev`다. 커스텀 도메인·Worker 런타임 코드·원격 데이터는 미연결이다. Vercel·지도는 필요가 확정될 때만 추가한다. |
 | Node / pnpm | Node 24.22.0, pnpm 10.34.7 확인. 루트 `engines`와 `packageManager`에 기록한다. |
@@ -36,7 +36,7 @@
 
 - 루트 `AGENTS.md`는 모든 앱에 적용되는 공통 정책과 포트폴리오 수준의 결정을 관리한다. 앱별 제품 요구사항·브라우저 API·배포 상태는 해당 앱의 `AGENTS.md`가 기준이다.
 - 루트 `progress.md`는 완료·진행 중·미착수·보류 상태의 전체 일정과 공통·교차 앱 작업만 기록한다. 기능 변경의 구현·자동 검사·실기기 미검증 항목은 해당 앱의 `progress.md`에 기록한다.
-- 현재 앱 문서는 `apps/hud-pwa/`, `apps/hud-toss/`, `apps/golf-pwa/`, `apps/workout-metronome-pwa/`, `apps/workout-metronome-toss/`에 둔다. 새 앱을 추가할 때도 패키지 생성과 함께 두 문서를 생성한다.
+- 현재 앱 문서는 `apps/hud-pwa/`, `apps/hud-toss/`, `apps/golf-pwa/`, `apps/workout-metronome-pwa/`, `apps/workout-metronome-toss/`, `apps/workout-metronome-mobile/`에 둔다. 새 앱을 추가할 때도 패키지 생성과 함께 두 문서를 생성한다.
 - 같은 사실을 루트와 앱 문서에 복제하지 않는다. 전체에 영향을 미치는 요약만 루트에 두고, 상세 이력의 단일 기준은 앱 문서로 둔다.
 
 ## 콘텐츠 및 권리
@@ -93,6 +93,7 @@
 - 메트로놈 Cloudflare 로컬 미리보기: `pnpm.cmd dev:cloudflare:metronome` (`http://localhost:8789`)
 - 메트로놈 Cloudflare 배포(명시 승인 후): `pnpm.cmd deploy:cloudflare:metronome`
 - 메트로놈 토스 개발: `pnpm.cmd dev:metronome:toss` (`http://127.0.0.1:5182/`)
+- 메트로놈 Android 웹 개발 / 서명 AAB 생성: `pnpm.cmd dev:metronome:android` (`http://127.0.0.1:5184/`) / `pnpm.cmd build:aab:metronome`
 - HUD 토스 개발: `pnpm.cmd dev:hud:toss` (`http://127.0.0.1:5183/`)
 - HUD 토스 웹 빌드/`.ait` 생성: `pnpm.cmd build:hud:toss` / `pnpm.cmd build:ait:hud` (업로드·출시 제외; appName 확정 전 업로드 금지)
 - 메트로놈 토스 `.ait` 생성: `pnpm.cmd build:ait:metronome` (업로드·출시 제외)
