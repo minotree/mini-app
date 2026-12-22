@@ -1,5 +1,9 @@
 # mini-apps 전체 진행표
 
+## 메트로놈 글로벌 기능 간소화 (2026-12-21)
+
+- Android·PWA의 위치·날씨 기능을 제거하고 토스의 기존 실외 기능을 유지했다. 플랫폼별 검증 결과는 [Android 진행표](apps/workout-metronome-mobile/progress.md)와 [PWA 진행표](apps/workout-metronome-pwa/progress.md)를 따른다. 다국어, kg/lb, 홈페이지 방침, 최종 AAB는 후속 단계다.
+
 ## 메트로놈 Android (2026-12-21)
 
 - 메트로놈 공통 화면과 운동 로직을 재사용하는 Android 앱을 추가했다. 빌드·실기기·Google Play 진행 상태는 [Android 진행표](apps/workout-metronome-mobile/progress.md)를 따른다.

@@ -4,17 +4,21 @@ export type MetronomePlatform = {
   storage: StoragePort;
   settingsKey: string;
   runtimeKey: string;
-  subscribeLocation: (onUpdate: (location: LocationSnapshot) => void, onError: () => void) => () => void;
   haptic: () => Promise<void>;
   completionAd?: CompletionAd;
   createAudioContext: () => AudioContext;
   prepareAudioSession: () => void;
   requestWakeLock: () => Promise<WakeLockSentinel>;
-  loadWeather: (latitude: number, longitude: number) => Promise<WeatherForecast>;
   bindMediaSession: (playing: boolean, play: () => void, pause: () => void) => () => void;
-};
+} & ({
+  subscribeLocation: (onUpdate: (location: LocationSnapshot) => void, onError: () => void) => () => void;
+  loadWeather: (latitude: number, longitude: number) => Promise<WeatherForecast>;
+} | {
+  subscribeLocation?: never;
+  loadWeather?: never;
+});
 
-export const webRuntime = {
+export const basicWebRuntime = {
   storage: {
     getItem: (key: string) => localStorage.getItem(key),
     setItem: (key: string, value: string) => localStorage.setItem(key, value),
@@ -28,13 +32,6 @@ export const webRuntime = {
   requestWakeLock: async () => {
     if (!('wakeLock' in navigator)) throw new Error('Screen Wake Lock unavailable');
     return navigator.wakeLock.request('screen');
-  },
-  loadWeather: async (latitude: number, longitude: number) => {
-    const response = await fetch(`https://api.met.no/weatherapi/locationforecast/2.0/compact?lat=${latitude.toFixed(2)}&lon=${longitude.toFixed(2)}`);
-    if (!response.ok) throw new Error('예보 요청 실패');
-    const forecast = parseWeatherForecast(await response.json());
-    if (!forecast) throw new Error('예보 형식 오류');
-    return forecast;
   },
   bindMediaSession: (playing: boolean, play: () => void, pause: () => void) => {
     if (!('mediaSession' in navigator)) return () => {};
@@ -50,6 +47,17 @@ export const webRuntime = {
       }
       session.playbackState = 'none';
     };
+  },
+};
+
+export const webRuntime = {
+  ...basicWebRuntime,
+  loadWeather: async (latitude: number, longitude: number) => {
+    const response = await fetch(`https://api.met.no/weatherapi/locationforecast/2.0/compact?lat=${latitude.toFixed(2)}&lon=${longitude.toFixed(2)}`);
+    if (!response.ok) throw new Error('예보 요청 실패');
+    const forecast = parseWeatherForecast(await response.json());
+    if (!forecast) throw new Error('예보 형식 오류');
+    return forecast;
   },
 };
 

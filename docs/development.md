@@ -21,12 +21,14 @@ SDK·업로드 서명 파일·AAB 경로는 [Android 앱 지침](../apps/workout
 
 workspace는 `apps/*`와 `packages/*`를 포함한다. HUD 공유 패키지는 TypeScript 소스를 공개 export하며 Vite가 소비 앱의 React로 번들링한다. 별도 선행 컴파일 없이 기존 앱 개발 명령을 사용한다. 루트 타입·단위·빌드 검사는 공유 패키지도 포함한다. 공유 UI를 수정하면 HUD PWA·토스 양쪽을 확인한다.
 
-메트로놈도 토스 기준 `metronome-core`·`metronome-ui`를 공유한다. 두 메트로놈 개발 서버를 별도 터미널에서 실행한 뒤 아래 검사로 React 19 PWA와 React 18/TDS 토스의 공통 흐름을 확인한다. 설치된 Chrome을 headless로 실행하고 임시 프로필·자동 선택 CDP 포트를 쓰며 종료 시 프로필을 삭제한다. 위치·날씨·화면 잠금·광고는 모사하고 Web Audio 컨텍스트 시작을 확인한다. 음질·실기기 잠금 재생·실제 광고 검증은 별도다. 화면 확인용 PNG는 Git에서 제외된 `node_modules/.cache/metronome-pwa.png`, `metronome-toss.png`에 저장한다.
+메트로놈도 토스 기준 `metronome-core`·`metronome-ui`를 공유한다. PWA·토스·Android 웹 개발 서버를 별도 터미널에서 실행한 뒤 아래 검사로 공통 흐름을 확인한다. 설치된 Chrome을 headless로 실행하고 임시 프로필·자동 선택 CDP 포트를 쓰며 종료 시 프로필을 삭제한다. 토스 위치·날씨·광고와 화면 잠금을 모사한다. Android·PWA의 위치 접근·날씨 호출 부재와 Web Audio 컨텍스트 시작을 확인한다. 음질·실기기 잠금 재생·실제 광고 검증은 별도다. 화면 확인용 PNG는 Git에서 제외된 `node_modules/.cache/metronome-pwa.png`, `metronome-toss.png`, `metronome-android.png`에 저장한다.
 
 ```powershell
 cd D:\DEV\mini-apps
 pnpm.cmd test:browser:metronome
 ```
+
+다국어 설치 검사에 사용할 PWA 프로덕션 빌드도 준비한다. 실행 위치 `D:\DEV\mini-apps`에서 `pnpm.cmd --filter @mini-apps/workout-metronome-pwa build`를 실행하고 별도 터미널에서 `pnpm.cmd preview:metronome`으로 포트 4181을 연다.
 
 메트로놈 Worker의 공유 소스 감시 경로 `packages/metronome-core/*`, `packages/metronome-ui/*`도 배포 전에 별도 승인·확인이 필요하다. 대시보드 설정은 변경하지 않았다.
 
@@ -111,7 +113,7 @@ Build watch include paths: apps/golf-pwa/*, package.json, pnpm-lock.yaml, pnpm-w
 | Cloudflare Workers 로컬 미리보기 | `pnpm.cmd dev:cloudflare:metronome` | `http://localhost:8789`; 실제 workerd 실행은 미검증 |
 | Cloudflare 직접 배포 | `pnpm.cmd deploy:cloudflare:metronome` | 사용자 승인·계정 인증 후에만 실행 |
 
-PWA도 토스 기준의 추 애니메이션·BPM·인터벌·워밍업·쿨다운·칼로리 설정·운동 상태 복구를 제공한다. 실외 운동 화면에서는 브라우저 GPS 참고 속도를 표시하며 위치·속도는 서버에 저장하지 않는다. 날씨는 별도 선택 뒤 반올림한 좌표를 외부 서비스로 전송한다. Screen Wake Lock은 재생·카운트인 중 요청하고 일시정지·초기화·완료 때 해제하며 지원 상태를 표시한다. Web Audio는 구간별 BPM으로 20초 선행 예약하고 PWA의 Media Session 재생 제어도 유지한다. OS·브라우저의 중단이나 종료를 막지는 못하므로 실제 잠금 재생은 플랫폼별 실기기 확인이 필요하다. 음성 응원·MP3는 구현하지 않았다.
+PWA도 토스 기준의 추 애니메이션·BPM·인터벌·워밍업·쿨다운·칼로리 설정·운동 상태 복구를 제공한다. Screen Wake Lock은 재생·카운트인 중 요청하고 일시정지·초기화·완료 때 해제하며 지원 상태를 표시한다. Web Audio는 구간별 BPM으로 20초 선행 예약하고 PWA의 Media Session 재생 제어도 유지한다. OS·브라우저의 중단이나 종료를 막지는 못하므로 실제 잠금 재생은 플랫폼별 실기기 확인이 필요하다. 음성 응원·MP3는 구현하지 않았다.
 
 메트로놈은 `모두의 비트` 이름으로 표시한다. 운동 준비 홈에서 환경·템포·목표 시간을 선택하고 하단 고정 버튼으로 시작한다. 인터벌은 펼침 영역에서 일반 운동·프리셋 2개·사용자 설정을 고른다. 직접 입력·박자·소리·진동·카운트인은 `세부 설정`을 펼쳐 조절한다. 운동 화면의 설정 버튼으로 돌아가면 일시정지한다. 홈의 이어하기는 남은 시간을 보존하고, 목표 시간과 인터벌 구성은 초기화 후 변경할 수 있다.
 
@@ -119,9 +121,7 @@ PWA도 토스 기준의 추 애니메이션·BPM·인터벌·워밍업·쿨다�
 
 인터벌에서는 세부 설정의 `구간 전환 호르라기`를 켤 수 있다. 기본값은 꺼짐이며, 비트 소리가 켜져 있을 때 빠른·회복 구간이 바뀌면 짧은 합성음을 낸다. 첫 구간 시작과 같은 구간에서의 재개에는 울리지 않는다.
 
-실외 운동 화면은 추 왼쪽에 GPS 속도, 오른쪽에 현지 날씨 예보를 표시한다. 날씨는 사용자가 조회 버튼을 누른 뒤 MET Norway Locationforecast API에 대략적 좌표를 전송해 가져오며, GPS 속도·정밀 좌표는 전송하지 않는다. 예보 자료 출처와 CC BY 4.0 라이선스는 날씨 도움말에서 확인할 수 있다. 날씨 조회 실패나 위치 미수신은 별도 상태로 보여 준다.
-
-목표 시간이 끝나면 완료 화면에서 환경·설정한 시간·템포 또는 인터벌 구성을 확인하고, 같은 설정으로 다시 시작하거나 홈에서 설정을 바꿀 수 있다. 전면 광고는 향후 토스 미니앱·하이브리드 앱에서 정상 완료 뒤에 검토하며 현재 PWA에는 연동하지 않았다.
+목표 시간이 끝나면 완료 화면에서 운동 종류·설정한 시간·템포 또는 인터벌 구성을 확인하고, 같은 설정으로 다시 시작하거나 홈에서 설정을 바꿀 수 있다. 전면 광고는 향후 토스 미니앱·하이브리드 앱에서 정상 완료 뒤에 검토하며 현재 PWA에는 연동하지 않았다.
 
 메트로놈은 HUD·Golf와 별도 Cloudflare Worker(`mini-apps-workout-metronome`)로 배포하도록 준비했다. GitHub Workers Builds 연결 시 다음 값을 사용한다.
 

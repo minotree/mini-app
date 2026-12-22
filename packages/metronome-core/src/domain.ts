@@ -1,3 +1,5 @@
+import { MAX_WEIGHT_KG, MIN_WEIGHT_KG } from './weight';
+
 export type WorkoutEnvironment = 'indoor' | 'outdoor';
 export type CalorieActivity = 'walking' | 'jogging' | 'cycling' | 'outdoorCycling' | 'bodyweight';
 export const CALORIE_ACTIVITIES: Record<CalorieActivity, { label: string; steadyMet: number; workMet: number; recoveryMet: number }> = {
@@ -39,7 +41,7 @@ export const intervalTotalSeconds = (plan: IntervalPlan, edges?: IntervalEdges) 
   + (edges?.warmupEnabled ? edges.warmupSeconds : 0)
   + (edges?.cooldownEnabled ? edges.cooldownSeconds : 0);
 export const estimateCalories = (activity: CalorieActivity | null, weightKg: number | null, durationSeconds: number, plan: IntervalPlan | null, edges?: IntervalEdges): number | null => {
-  if (!activity || weightKg === null || !Number.isFinite(weightKg) || weightKg < 20 || weightKg > 300 || !Number.isFinite(durationSeconds) || durationSeconds <= 0) return null;
+  if (!activity || weightKg === null || !Number.isFinite(weightKg) || weightKg < MIN_WEIGHT_KG || weightKg > MAX_WEIGHT_KG || !Number.isFinite(durationSeconds) || durationSeconds <= 0) return null;
   const mets = CALORIE_ACTIVITIES[activity];
   const metMinutes = plan
     ? ((mets.workMet * plan.workSeconds + mets.recoveryMet * plan.recoverySeconds) * plan.rounds
@@ -124,7 +126,7 @@ export const loadSettings = (raw: string | null): MetronomeSettings => {
     return {
       environment: value.environment === 'indoor' || value.environment === 'outdoor' ? value.environment : DEFAULT_SETTINGS.environment,
       calorieActivity: value.calorieActivity && Object.hasOwn(CALORIE_ACTIVITIES, value.calorieActivity) ? value.calorieActivity : null,
-      weightKg: typeof value.weightKg === 'number' && Number.isFinite(value.weightKg) && value.weightKg >= 20 && value.weightKg <= 300 ? value.weightKg : null,
+      weightKg: typeof value.weightKg === 'number' && Number.isFinite(value.weightKg) && value.weightKg >= MIN_WEIGHT_KG && value.weightKg <= MAX_WEIGHT_KG ? value.weightKg : null,
       tempo: typeof value.tempo === 'number' && Number.isFinite(value.tempo) ? clampTempo(value.tempo) : DEFAULT_SETTINGS.tempo,
       soundEnabled: typeof value.soundEnabled === 'boolean' ? value.soundEnabled : DEFAULT_SETTINGS.soundEnabled,
       whistleEnabled: typeof value.whistleEnabled === 'boolean' ? value.whistleEnabled : DEFAULT_SETTINGS.whistleEnabled,

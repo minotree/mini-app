@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 
 export const delay = (ms) => new Promise((done) => setTimeout(done, ms));
 
-export async function withChrome(check) {
+export async function withChrome(check, onEvent) {
   const profile = await mkdtemp(join(tmpdir(), 'mini-apps-browser-'));
   const chrome = spawn(process.env.CHROME_PATH ?? 'C:/Program Files/Google/Chrome/Application/chrome.exe',
     ['--headless=new', '--disable-gpu', '--no-first-run', '--remote-debugging-port=0',
@@ -32,6 +32,7 @@ export async function withChrome(check) {
     const errors = [];
     socket.onmessage = ({ data }) => {
       const message = JSON.parse(data);
+      if (message.method) onEvent?.(message.method, message.params);
       if (message.method === 'Runtime.exceptionThrown') errors.push(message.params.exceptionDetails);
       const handler = pending.get(message.id);
       if (handler) {

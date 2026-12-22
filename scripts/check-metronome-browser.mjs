@@ -2,13 +2,33 @@ import assert from 'node:assert/strict';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { withChrome, delay } from './browser-cdp.mjs';
 
+const diagnostics = new Set();
+const openedWindows = [];
+let currentPage = '';
 await withChrome(async ({ send, evaluate, waitFor }) => {
+  await Promise.all([send('Log.enable'), send('Audits.enable')]);
   await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
   await send('Page.addScriptToEvaluateOnNewDocument', { source: `
     const toss = location.port === '5182';
-    window.settingsKey = toss ? 'mini-apps.workout-metronome.toss.settings.v1' : 'mini-apps.workout-metronome.settings.v1';
-    window.runtimeKey = toss ? 'mini-apps.workout-metronome.toss.runtime.v1' : 'mini-apps.workout-metronome.runtime.v1';
-    if (!localStorage.getItem(window.settingsKey)) localStorage.setItem(window.settingsKey, JSON.stringify({tempo:123,durationSeconds:600,beatSound:'wood',calorieActivity:'walking',weightKg:70,soundEnabled:true,countInEnabled:true}));
+    const systemLanguage = new URLSearchParams(location.search).get('language') ?? 'ko-KR';
+    Object.defineProperty(navigator, 'language', { value: systemLanguage });
+    const scope = toss ? 'toss.' : location.port === '5184' ? 'mobile.' : '';
+    window.settingsKey = 'mini-apps.workout-metronome.' + scope + 'settings.v1';
+    window.runtimeKey = 'mini-apps.workout-metronome.' + scope + 'runtime.v1';
+    if (!localStorage.getItem(window.settingsKey)) localStorage.setItem(window.settingsKey, JSON.stringify({environment:'outdoor',tempo:123,durationSeconds:600,beatSound:'wood',calorieActivity:'outdoorCycling',weightKg:70,soundEnabled:true,countInEnabled:true,vibrationEnabled:true}));
+    if (!toss) {
+      window.outdoorCalls = {location:0,weather:0};
+      Object.defineProperty(navigator, 'geolocation', {
+        get() { window.outdoorCalls.location++; throw Error('Unexpected location access'); },
+      });
+      const fetch = window.fetch.bind(window);
+      window.fetch = (input, ...options) => {
+        if (String(input?.url ?? input).includes('api.met.no')) {
+          window.outdoorCalls.weather++; throw Error('Unexpected weather request');
+        }
+        return fetch(input, ...options);
+      };
+    }
     window.clockOffset = 0;
     const now = Date.now;
     Date.now = () => now() + window.clockOffset;
@@ -21,15 +41,21 @@ await withChrome(async ({ send, evaluate, waitFor }) => {
     })()`);
   };
   const attachPlatformMocks = async (toss) => evaluate(`(async () => {
-    const { platform } = await import('/src/platform.ts');
+    const platformModule = performance.getEntriesByType('resource').find(entry => new URL(entry.name).pathname === '/src/platform.ts');
+    if (!platformModule) throw Error('Platform module was not loaded');
+    const { platform } = await import(platformModule.name);
     window.platform = platform;
     window.counts = {location:0,cleanup:0,weather:0,audio:0,wake:0,release:0,haptic:0,adLoad:0,adShow:0};
-    if (${!toss} && platform.completionAd) throw Error('PWA must not have ads');
-    platform.subscribeLocation = (update) => {
-      window.counts.location++; update({speedKmh:7.2,latitude:37.12345,longitude:127.12345});
-      return () => window.counts.cleanup++;
-    };
-    platform.loadWeather = async () => { window.counts.weather++; return {temperatureC:12,condition:'맑음'}; };
+    if (${toss}) {
+      if (!platform.subscribeLocation || !platform.loadWeather) throw Error('Toss outdoor features missing');
+      platform.subscribeLocation = (update) => {
+        window.counts.location++; update({speedKmh:7.2,latitude:37.12345,longitude:127.12345});
+        return () => window.counts.cleanup++;
+      };
+      platform.loadWeather = async () => { window.counts.weather++; return {temperatureC:12,condition:'맑음'}; };
+    } else if (platform.subscribeLocation || platform.loadWeather || platform.completionAd) {
+      throw Error('Unexpected outdoor or ad adapter');
+    }
     platform.haptic = async () => { window.counts.haptic++; };
     platform.requestWakeLock = async () => {
       window.counts.wake++;
@@ -62,14 +88,32 @@ await withChrome(async ({ send, evaluate, waitFor }) => {
     };
   })()`);
 
-  for (const [port, toss] of [[5181, false], [5182, true]]) {
+  for (const [port, name, toss] of [[5181, 'pwa', false], [5182, 'toss', true], [5184, 'android', false]]) {
     await send('Page.navigate', { url: `http://127.0.0.1:${port}/` });
     await waitFor(`!!document.querySelector('.home-scroll')`);
     await attachPlatformMocks(toss);
+    assert.equal(await evaluate(`!!document.querySelector('.language-setting')`), !toss);
+    assert.equal(await evaluate(`document.querySelectorAll('.privacy-policy a').length`), toss ? 0 : 1);
+    assert.equal(await evaluate(`document.querySelector('.weight-unit-setting select')?.value ?? null`), toss ? null : 'kg');
+    assert.equal(await evaluate(`document.querySelector('.calorie-settings input').nextElementSibling.textContent`), 'kg');
     assert.equal(await evaluate(`JSON.parse(localStorage.getItem(settingsKey)).tempo`), 123);
     assert.equal(await evaluate(`document.querySelector('input[aria-label="템포"]').value`), '123');
     assert.equal(await evaluate(`counts.location + counts.weather`), 0);
-    await click('실외');
+    assert.equal(await evaluate(`JSON.parse(localStorage.getItem(settingsKey)).environment`), 'outdoor');
+    assert.equal(await evaluate(`JSON.parse(localStorage.getItem(settingsKey)).calorieActivity`), 'outdoorCycling');
+    assert.equal(await evaluate(`[...document.querySelectorAll('button')].some(b => b.textContent.trim() === '실외')`), toss);
+    if (toss) await click('실외');
+    for (const index of [0, 1]) {
+      const heading = `document.querySelectorAll('.settings-disclosure')[${index}]`;
+      const expanded = `${heading}.querySelector('details').open`;
+      await evaluate(`${heading}.querySelector('.help-trigger').click()`);
+      await waitFor(`!!document.querySelector('.help-panel')`);
+      assert.equal(await evaluate(expanded), false);
+      await send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Escape', code: 'Escape' });
+      await waitFor(`!document.querySelector('.help-panel')`);
+      await evaluate(`${heading}.querySelector('summary').click()`);
+      assert.equal(await evaluate(expanded), true);
+    }
     await evaluate(`document.querySelectorAll('details').forEach(d => d.open = true)`);
     await click('짧은 반복');
     await waitFor(`document.body.textContent.includes('워밍업 사용')`);
@@ -81,21 +125,28 @@ await withChrome(async ({ send, evaluate, waitFor }) => {
     await waitFor(`!document.querySelector('.help-panel')`);
     await mkdir('node_modules/.cache', { recursive: true });
     const shot = await send('Page.captureScreenshot', { format: 'png' });
-    await writeFile(`node_modules/.cache/metronome-${toss ? 'toss' : 'pwa'}.png`, Buffer.from(shot.data, 'base64'));
+    await writeFile(`node_modules/.cache/metronome-${name}.png`, Buffer.from(shot.data, 'base64'));
     await click('운동 시작');
     await waitFor(`!!document.querySelector('.workout-content') && document.querySelector('.beat-state').textContent.includes('시작까지')`);
     assert.equal(await evaluate(`counts.weather`), 0, 'Weather requires explicit consent');
     await waitFor(`document.querySelector('.beat-state').textContent.includes('박자')`);
+    await waitFor(`counts.haptic > 0`);
     if (!toss) assert.equal(await evaluate(`navigator.mediaSession.playbackState`), 'playing');
     assert.equal(await evaluate(`document.querySelector('.readout strong').textContent`), '123');
-    await click('날씨 조회');
-    await waitFor(`document.querySelector('.stage').textContent.includes('12°')`);
+    if (toss) {
+      await click('날씨 조회');
+      await waitFor(`document.querySelector('.stage').textContent.includes('12°')`);
+      assert.equal(await evaluate(`counts.location`), 1);
+      assert.equal(await evaluate(`document.querySelector('.side-metric strong')?.textContent`), '7.2');
+    } else {
+      assert.equal(await evaluate(`!!document.querySelector('.outdoor-info,.side-metric')`), false);
+    }
     await click('일시정지');
     await waitFor(`document.querySelector('.beat-state').textContent.includes('일시정지') && counts.release > 0`);
     if (!toss) assert.equal(await evaluate(`navigator.mediaSession.playbackState`), 'none');
     assert.equal(await evaluate(`counts.adShow`), 0);
     await click('설정');
-    await waitFor(`!!document.querySelector('.home-scroll') && counts.cleanup === 1`);
+    await waitFor(`!!document.querySelector('.home-scroll') && counts.cleanup === ${toss ? 1 : 0}`);
     await evaluate(`document.querySelectorAll('details').forEach(d => d.open = true)`);
     await evaluate(`(() => { const select = [...document.querySelectorAll('select')].find(s => s.querySelector('option[value="beep"]')); select.value = 'beep'; select.dispatchEvent(new Event('change', { bubbles: true })); })()`);
     const audioBeforeResume = await evaluate(`counts.audio`);
@@ -106,6 +157,8 @@ await withChrome(async ({ send, evaluate, waitFor }) => {
     await evaluate(`window.clockOffset = 700000`);
     await waitFor(`!!document.querySelector('.complete-content')`);
     assert.ok(await evaluate(`document.querySelector('.complete-calories').textContent.includes('kcal')`));
+    assert.equal(await evaluate(`document.querySelector('.complete-detail-card strong').textContent`), '실외 자전거');
+    assert.equal(await evaluate(`document.querySelector('.complete-detail-card').querySelector('small')?.textContent ?? null`), toss ? '실외 운동' : null);
     assert.equal(await evaluate(`counts.adShow`), toss ? 1 : 0);
     assert.equal(await evaluate(`localStorage.getItem(runtimeKey)`), null);
     await click('같은 설정으로 다시');
@@ -114,7 +167,8 @@ await withChrome(async ({ send, evaluate, waitFor }) => {
     await click('초기화');
     await waitFor(`!!document.querySelector('.home-scroll')`);
     assert.equal(await evaluate(`counts.adShow`), toss ? 1 : 0, 'Reset does not show ads');
-    // Verify legacy Toss runtime format is restored as paused rather than auto-playing.
+    if (!toss) assert.deepEqual(await evaluate('outdoorCalls'), { location: 0, weather: 0 });
+    // Verify legacy runtime format is restored as paused rather than auto-playing.
     await evaluate(`localStorage.setItem(runtimeKey, JSON.stringify({total:600,remaining:222,endAt:null,started:true}))`);
     await send('Page.reload');
     await waitFor(`document.querySelector('.beat-state')?.textContent.includes('일시정지')`);
@@ -138,6 +192,198 @@ await withChrome(async ({ send, evaluate, waitFor }) => {
     await click('초기화');
     await waitFor(`!!document.querySelector('.home-scroll')`);
     assert.equal(await evaluate(`counts.adShow`), 0, 'Resetting an interval is not normal completion');
-    console.log(`${toss ? 'Toss React 18/TDS' : 'PWA React 19'}: settings, warmup/cooldown, count-in/audio, weather consent, pause/resume, completion/calories, restart, runtime restore${toss ? ', completion-only ad' : ', no Toss ads'} passed`);
+    if (!toss) assert.deepEqual(await evaluate('outdoorCalls'), { location: 0, weather: 0 });
+    console.log(`${name}: settings, warmup/cooldown, count-in/audio, pause/resume, completion/calories, restart, runtime restore${toss ? ', GPS, weather consent, completion-only ad' : ', zero location/weather calls'} passed`);
+  }
+
+  const chooseOption = (selector, choice) => evaluate(`(() => {
+    const select = document.querySelector(${JSON.stringify(selector)});
+    select.value = ${JSON.stringify(choice)};
+    select.dispatchEvent(new Event('change', { bubbles: true }));
+  })()`);
+  const chooseLanguage = (choice) => chooseOption('.language-setting select', choice);
+  const chooseWeightUnit = (choice) => chooseOption('.weight-unit-setting select', choice);
+  const enterWeight = (value) => evaluate(`(() => {
+    const input = document.querySelector('.calorie-settings input');
+    input.focus();
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(input, ${JSON.stringify(value)});
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+  })()`);
+  const weightInput = "document.querySelector('.calorie-settings input')";
+  const expectWeightDisplay = (value) => waitFor(`${weightInput}.value === ${JSON.stringify(value)}`);
+  const blurWeight = () => evaluate(`${weightInput}.blur()`);
+  const savedWeight = () => evaluate(`JSON.parse(localStorage.getItem(settingsKey)).weightKg`);
+  const noHorizontalOverflow = () => evaluate(`[...document.querySelectorAll(
+    '.home-scroll,.field,.interval-grid label,.complete-content,.complete-calories,.action-help,.bottom-action'
+  )].filter(el => el.clientWidth > 0 && el.scrollWidth > el.clientWidth + 1).map(el => el.className)`);
+  await send('Emulation.setDeviceMetricsOverride', { width: 320, height: 640, deviceScaleFactor: 1, mobile: true });
+  for (const port of [5181, 5184]) {
+    const policyUrl = (locale) => `https://mnuappstudio.com${locale === 'en' ? '/en' : ''}/privacy/beat/${port === 5184 ? 'android' : 'web'}/`;
+    const policyHref = () => evaluate("document.querySelector('.privacy-policy a').href");
+    for (const [systemLanguage, locale, name] of [
+      ['ko-KR', 'ko', '모두의 비트'], ['en-US', 'en', 'Modu Beat'], ['ja-JP', 'en', 'Modu Beat'],
+    ]) {
+      await send('Page.navigate', { url: `http://127.0.0.1:${port}/?language=${systemLanguage}` });
+      await waitFor(`document.querySelector('.language-setting select')?.value === 'system' && document.documentElement.lang === '${locale}'`);
+      assert.equal(await evaluate('document.title'), name);
+      assert.equal(await evaluate(`document.querySelector('.app-title strong').textContent`), name);
+      assert.equal(await policyHref(), policyUrl(locale));
+    }
+    await evaluate(`document.querySelectorAll('details').forEach(d => d.open = true)`);
+    const originalWeight = await savedWeight();
+    assert.equal(originalWeight, 70);
+    await expectWeightDisplay('70');
+    await enterWeight('70.123456');
+    await expectWeightDisplay('70.123456');
+    await blurWeight();
+    await expectWeightDisplay('70.1');
+    assert.equal(await savedWeight(), 70.123456);
+    for (const unit of ['lb', 'kg', 'lb', 'kg', 'lb']) {
+      await chooseWeightUnit(unit);
+      await expectWeightDisplay(unit === 'lb' ? '154.6' : '70.1');
+      assert.equal(await savedWeight(), 70.123456);
+    }
+    await enterWeight('100.0');
+    await blurWeight();
+    await expectWeightDisplay('100');
+    assert.equal(await savedWeight(), 45.359237);
+    await chooseWeightUnit('kg');
+    await expectWeightDisplay('45.4');
+    await evaluate(`${weightInput}.focus()`);
+    await blurWeight();
+    assert.equal(await savedWeight(), 45.359237);
+    await chooseWeightUnit('lb');
+    await expectWeightDisplay('100');
+    assert.equal(await savedWeight(), 45.359237);
+    await enterWeight('');
+    await blurWeight();
+    await expectWeightDisplay('');
+    assert.equal(await savedWeight(), null);
+    assert.equal(await evaluate(`${weightInput}.placeholder`), '44.10–661.38');
+    for (const [input, expected] of [['44.09', null], ['661.39', null], ['44.10', 20.003423517], ['661.38', 299.9969216706], ['150.65', 68.3336905405]]) {
+      await enterWeight(input);
+      const actual = await savedWeight();
+      if (expected === null) assert.equal(actual, null);
+      else assert.ok(actual !== null && Math.abs(actual - expected) < 1e-8, `${input}: ${actual}`);
+    }
+    await blurWeight();
+    await expectWeightDisplay('150.7');
+    assert.equal(await evaluate(`document.querySelector('.language-setting select').value`), 'system');
+    assert.ok(await evaluate(`document.body.textContent.includes('Add warm-up') && document.body.textContent.includes('Add cool-down') && document.body.textContent.includes('Calorie estimate settings')`));
+    assert.deepEqual(await noHorizontalOverflow(), []);
+    await evaluate(`document.querySelector('.help-trigger').click()`);
+    await waitFor(`document.querySelector('.help-panel')?.textContent.includes('Beats per minute')`);
+    await click('Close');
+    await click('Start workout');
+    await waitFor(`document.querySelector('.segment')?.textContent.includes('Warm-up') && document.querySelector('.beat-state')?.textContent.includes('Beat')`);
+    assert.deepEqual(await noHorizontalOverflow(), []);
+    await click('Settings');
+    await waitFor(`!!document.querySelector('.resume-note')`);
+    const saved = await evaluate(`[localStorage.getItem(settingsKey), localStorage.getItem(runtimeKey)]`);
+    const expectedEnglishPolicyUrl = policyUrl('en');
+    await evaluate(`document.querySelector('.privacy-policy a').click()`);
+    for (let attempt = 0; !openedWindows.includes(expectedEnglishPolicyUrl) && attempt < 20; attempt++) await delay(50);
+    assert.ok(openedWindows.includes(expectedEnglishPolicyUrl));
+    assert.deepEqual(await evaluate(`[localStorage.getItem(settingsKey), localStorage.getItem(runtimeKey)]`), saved);
+    await chooseLanguage('ko');
+    await waitFor(`document.documentElement.lang === 'ko'`);
+    assert.equal(await policyHref(), policyUrl('ko'));
+    await evaluate(`document.querySelector('.calorie-settings details').open = true`);
+    assert.equal(await evaluate(`document.querySelector('.weight-unit-setting select').value`), 'lb');
+    assert.ok(await evaluate(`document.querySelector('.weight-unit-setting').textContent.includes('몸무게 단위')`));
+    await expectWeightDisplay('150.7');
+    assert.deepEqual(await noHorizontalOverflow(), []);
+    assert.deepEqual(await evaluate(`[localStorage.getItem(settingsKey), localStorage.getItem(runtimeKey)]`), saved);
+    await send('Page.reload');
+    await waitFor(`document.documentElement.lang === 'ko' && !!document.querySelector('.workout-content')`);
+    assert.deepEqual(await evaluate(`[localStorage.getItem(settingsKey), localStorage.getItem(runtimeKey)]`), saved);
+    await click('설정');
+    await waitFor(`document.querySelector('.language-setting select')?.value === 'ko'`);
+    assert.equal(await policyHref(), policyUrl('ko'));
+    assert.equal(await evaluate(`document.querySelector('.weight-unit-setting select').value`), 'lb');
+    await expectWeightDisplay('150.7');
+    await chooseLanguage('en');
+    await waitFor(`document.documentElement.lang === 'en'`);
+    assert.equal(await policyHref(), policyUrl('en'));
+    await click('Resume workout');
+    await waitFor(`document.querySelector('.beat-state')?.textContent.includes('Beat')`);
+    await evaluate(`window.clockOffset = 3600000`);
+    await waitFor(`document.querySelector('.complete-calories')?.textContent.includes('kcal')`);
+    // With the short interval plan, the rounded 150.7 lb would yield 211 kcal.
+    assert.equal(await evaluate(`document.querySelector('.complete-calories strong').textContent`), 'About 210 kcal');
+    assert.ok(await evaluate(`document.body.textContent.includes('Workout complete') && document.body.textContent.includes('Outdoor cycling')`));
+    assert.deepEqual(await noHorizontalOverflow(), []);
+    await click('Back to settings');
+    await waitFor(`document.querySelector('.language-setting select')?.value === 'en'`);
+    await chooseLanguage('system');
+    assert.equal(await evaluate(`localStorage.getItem(settingsKey + '.language')`), 'system');
+    console.log(`${port}: independent language/weight preferences, weight limits and precision, workout recovery and 320px Korean/English layout passed`);
+
+    for (const [locale, label] of [['ko', '개인정보처리방침'], ['en', 'Privacy Policy']]) {
+      await chooseLanguage(locale);
+      await waitFor(`document.documentElement.lang === '${locale}'`);
+      for (const width of [320, 375, 390, 440]) {
+        await send('Emulation.setDeviceMetricsOverride', { width, height: 640, deviceScaleFactor: 1, mobile: true });
+        const link = await evaluate(`(() => {
+          const language = document.querySelector('.language-setting');
+          const link = language.nextElementSibling.querySelector('a');
+          const button = document.querySelector('.bottom-action button');
+          const startY = button.getBoundingClientRect().top;
+          const rect = link.getBoundingClientRect();
+          language.querySelector('select').focus();
+          return { href: link.href, label: link.textContent, width: rect.width, height: rect.height,
+            center: (rect.left + rect.right) / 2, target: link.target, startY };
+        })()`);
+        assert.equal(link.href, policyUrl(locale));
+        assert.equal(link.label, label);
+        assert.equal(link.target, '_blank');
+        assert.ok(link.width >= 44 && link.height >= 44);
+        assert.ok(Math.abs(link.center - width / 2) <= 1);
+        await send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Tab', code: 'Tab', windowsVirtualKeyCode: 9 });
+        await send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Tab', code: 'Tab', windowsVirtualKeyCode: 9 });
+        assert.ok(await evaluate(`document.activeElement.matches('.privacy-policy a:focus-visible')
+          && getComputedStyle(document.activeElement).outlineStyle === 'solid'`));
+        assert.equal(await evaluate(`document.querySelector('.bottom-action button').getBoundingClientRect().top`), link.startY);
+        assert.deepEqual(await noHorizontalOverflow(), []);
+      }
+    }
+    const previousTimeOrigin = await evaluate('performance.timeOrigin');
+    await send('Page.reload');
+    await waitFor(`performance.timeOrigin !== ${previousTimeOrigin}
+      && document.querySelector('.language-setting select')?.value === 'en' && document.documentElement.lang === 'en'`);
+    assert.equal(await policyHref(), policyUrl('en'));
+    await send('Emulation.setDeviceMetricsOverride', { width: 320, height: 640, deviceScaleFactor: 1, mobile: true });
+    console.log(`${port}: localized privacy link, keyboard focus, 44px target and pinned start at 320/375/390/440px passed`);
+  }
+
+  await send('Page.navigate', { url: 'http://127.0.0.1:4181/?language=ko-KR' });
+  await waitFor(`document.querySelector('link[rel="manifest"]')?.getAttribute('href') === '/manifest-ko.webmanifest'`);
+  const manifests = await evaluate(`Promise.all(['/manifest-ko.webmanifest', '/manifest.webmanifest'].map(async path => (await fetch(path)).json()))`);
+  assert.deepEqual(manifests.map(({lang, name}) => [lang, name]), [['ko', '모두의 비트'], ['en', 'Modu Beat']]);
+  assert.deepEqual(manifests.map(({id, scope, start_url}) => [id, scope, start_url]), [['/', '/', '/'], ['/', '/', '/']]);
+  await waitFor(`!!navigator.serviceWorker.controller`);
+  assert.deepEqual((await send('Page.getInstallabilityErrors')).installabilityErrors, []);
+  await chooseLanguage('en');
+  await waitFor(`document.querySelector('link[rel="manifest"]')?.getAttribute('href') === '/manifest.webmanifest'`);
+  assert.deepEqual((await send('Page.getInstallabilityErrors')).installabilityErrors, []);
+  assert.ok(await evaluate(`caches.match('/manifest-ko.webmanifest', {ignoreSearch:true}).then(Boolean)`));
+  await send('Network.emulateNetworkConditions', { offline: true, latency: 0, downloadThroughput: 0, uploadThroughput: 0 });
+  await send('Page.navigate', { url: 'http://127.0.0.1:4181/' });
+  await waitFor(`document.querySelector('.language-setting select')?.value === 'en'`);
+  assert.equal(await evaluate('document.title'), 'Modu Beat');
+  console.log('PWA: localized install manifests, stable identity, installability and offline startup passed');
+  console.log('Chrome console warnings/errors and DevTools Issues:', [...diagnostics]);
+}, (method, params) => {
+  if (method === 'Page.frameNavigated' && !params.frame.parentId) currentPage = params.frame.url;
+  if (method === 'Page.windowOpen') openedWindows.push(params.url);
+  if (method === 'Audits.issueAdded') {
+    const { code, details } = params.issue;
+    diagnostics.add(`Issue: ${code} ${details.genericIssueDetails?.errorType ?? ''} (${currentPage})`);
+  }
+  if (method === 'Runtime.consoleAPICalled' && ['warning', 'error'].includes(params.type)) {
+    diagnostics.add(`Console ${params.type}: ${params.args.map(arg => arg.value ?? arg.description).join(' ')}`);
+  }
+  if (method === 'Log.entryAdded' && ['warning', 'error'].includes(params.entry.level)) {
+    diagnostics.add(`Log ${params.entry.level}: ${params.entry.text} ${params.entry.url ?? ''}`.trim());
   }
 });

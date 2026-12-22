@@ -2,6 +2,7 @@ export * from './domain';
 export * from './weather';
 export * from './runtime';
 export * from './location';
+export * from './weight';
 
 export type LocationSnapshot = { speedKmh: number | null; latitude: number; longitude: number };
 export type StoragePort = {

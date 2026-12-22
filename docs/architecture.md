@@ -2,7 +2,7 @@
 
 ## 메트로놈 Android (2026-12-21)
 
-`apps/workout-metronome-mobile`은 공통 `metronome-core`, `metronome-ui`, `metronome-ui/web`를 소비한다. Capacitor 진입점, Android 권한·위치·진동, 앱 ID·서명·번들 설정은 모바일 패키지가 관리한다. React는 Vite에서 앱 버전으로 해석한다. Web Audio, 설정 저장, 운동 복구, 화면 유지 및 날씨는 기존 공유 코드로 처리한다.
+`apps/workout-metronome-mobile`은 공통 `metronome-core`, `metronome-ui`, `metronome-ui/web`를 소비한다. Capacitor 진입점, Android 진동, 앱 ID·서명·번들 설정은 모바일 패키지가 관리한다. React는 Vite에서 앱 버전으로 해석한다. Android·PWA는 기본 웹 어댑터로 Web Audio, 설정 저장, 운동 복구, 화면 유지 및 Media Session을 처리한다. 토스 어댑터만 위치·날씨를 제공한다.
 
 ## 2026-12-04 — 폴더 구분과 배포 후속 작업
 
