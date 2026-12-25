@@ -1,5 +1,11 @@
 # 운동 메트로놈 PWA 진행표
 
+## 설정 펼침 WebView 호환성 (2026-12-25)
+
+- 인터벌과 칼로리 추정 메뉴에서 네이티브 `details`의 `toggle` 이벤트를 본문 표시와 연결했다.
+- 공유 UI의 실제 WebView 101·159 검증은 Android 앱에서 진행했다. PWA 결과는 웹 회귀 검사 범위다.
+- 웹 빌드를 통과했다. 실행 위치 `D:\DEV\mini-apps`에서 `pnpm.cmd test:browser:metronome`으로 `:has()`와 `display: contents` 미지원 모의 환경의 열기·닫기, 본문 포커스, 도움말 분리 및 기존 운동 흐름을 확인했다. 실기기는 미검증이다.
+
 ## PWA 진동 제거 (2026-12-25)
 
 - 진동 설정과 Web Vibration API 연결을 제거했다. 기존 `vibrationEnabled` 값, 설정·운동 복구 키를 보존한다.

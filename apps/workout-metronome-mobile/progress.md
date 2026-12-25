@@ -1,5 +1,21 @@
 # 모두의 비트 Android 진행표
 
+## WebView 호환성 수정 Release 1.0.1 (2026-12-25)
+
+- 사용자 실기기 검사에서 Xiaomi Mi A1(Android 9, API 28, WebView 101)과 Galaxy A23(Android 14, API 34, WebView 159)가 동일 Debug APK로 각각 10개 항목을 통과했다. 인터벌·칼로리·세부 설정과 도움말, 입력값 변경, 일반·인터벌 운동, 화면 잠금 재생, 한영 전환을 확인했다.
+- 실행 위치 `D:\DEV\mini-apps`에서 메트로놈 단위 검사 39개와 타입 검사를 통과했다. 실행 위치 `D:\DEV\mini-apps\apps\workout-metronome-mobile`에서 `pnpm.cmd run build`, `pnpm.cmd exec cap sync android`를 실행했다. 실행 위치 `D:\DEV\mini-apps\apps\workout-metronome-mobile\android`에서 기존 서명 설정으로 `.\gradlew.bat --offline --no-daemon bundleRelease`를 실행했다.
+- 이전 AAB는 `artifacts/beat-release-1.0.0-backup-20261225-221127/app-release.aab`에 복사하고 해시를 대조했다. 새 AAB는 동일 인증서로 서명됐으며, bundletool로 `com.minotree.workoutmetronome` 1.0.1(2), targetSdk 36, minSdk 24와 위치·진동 권한 부재를 확인했다. 실기기에서 사용한 Debug APK와 Release AAB의 웹 자산 해시도 일치했다.
+- 산출물은 `android/app/build/outputs/bundle/release/app-release.aab`, 3,250,463바이트, SHA-256 `D5008AB340E12089839F7F8409BB2AB10FC017EA695960706542F9B9FB1DBFBA`다.
+- 사용자 확인으로 Google Play 내부 테스트에 1.0.1(versionCode 2) 배포를 완료했다. Xiaomi Mi A1(Android 9, WebView 101)에서 내부 테스트 빌드가 정상 동작했다. Galaxy A23(Android 14, WebView 159)의 Release 추가 검증은 사용자 결정으로 생략했다. 정식 출시 제출은 미진행이다.
+
+## 설정 펼침 WebView 호환성 (2026-12-25)
+
+- 호환성 수정 검증용 Debug APK는 `artifacts/beat-webview-compat-debug-20261225-215740/outputs/apk/debug/app-debug.apk`에 별도로 보관했다. 크기 4,304,292바이트, SHA-256 `6176C46604BF59F4D275CECC9EBFEC660B57BEBBDB01C1078FC4D56A8BABE456`이다. 기존 APK 해시를 보존했다.
+- 실행 위치 `D:\DEV\mini-apps\apps\workout-metronome-mobile`에서 `pnpm.cmd run build`와 `pnpm.cmd exec cap sync android`를 통과했다. 실행 위치 `D:\DEV\mini-apps\apps\workout-metronome-mobile\android`에서 Gradle `:app:assembleDebug`를 별도 출력 경로로 실행했다. APK 서명·패키지·버전·권한과 웹 자산 해시를 검증했다. ADB에는 Galaxy A23(Android 14, WebView 159.0.8154.107)만 연결돼 있었고 APK는 설치하지 않았다.
+
+- 인터벌과 칼로리 추정 메뉴에서 네이티브 `details`의 `toggle` 이벤트를 본문 표시와 연결했다.
+- 웹 빌드를 통과했다. 실행 위치 `D:\DEV\mini-apps`에서 `pnpm.cmd test:browser:metronome`으로 `:has()`와 `display: contents` 미지원 모의 환경의 열기·닫기, 본문 포커스, 도움말 분리 및 기존 운동 흐름을 확인했다. 동일 Debug APK의 두 실기기 결과와 Play 내부 테스트 결과는 위 Release 기록에 정리했다.
+
 ## Android 진동 제거 (2026-12-25)
 
 - 진동 설정과 Capacitor Haptics 의존성을 제거했다. 실행 위치 `D:\DEV\mini-apps`에서 타입 검사·웹 빌드·`pnpm.cmd test:browser:metronome`을 통과했다. 기존 진동 설정값과 운동 복구 키를 보존한다.

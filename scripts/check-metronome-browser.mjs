@@ -45,6 +45,17 @@ await withChrome(async ({ send, evaluate, waitFor }) => {
       button.click();
     })()`);
   };
+  const openAllDetails = async () => {
+    await evaluate(`document.querySelectorAll('details').forEach(details => { details.open = true; })`);
+    await waitFor(`[...document.querySelectorAll('.settings-disclosure-content')]
+      .every(content => content.getClientRects().length > 0)`);
+  };
+  const pressKey = async (key, code, windowsVirtualKeyCode) => {
+    const params = { key, code, windowsVirtualKeyCode };
+    const text = key === 'Enter' ? '\r' : key === ' ' ? ' ' : '';
+    await send('Input.dispatchKeyEvent', { type: 'keyDown', ...params, text });
+    await send('Input.dispatchKeyEvent', { type: 'keyUp', ...params });
+  };
   const attachPlatformMocks = async (toss) => evaluate(`(async () => {
     const platformModule = performance.getEntriesByType('resource').find(entry => new URL(entry.name).pathname === '/src/platform.ts');
     if (!platformModule) throw Error('Platform module was not loaded');
@@ -112,18 +123,46 @@ await withChrome(async ({ send, evaluate, waitFor }) => {
     assert.equal(await evaluate(`JSON.parse(localStorage.getItem(settingsKey)).calorieActivity`), 'outdoorCycling');
     assert.equal(await evaluate(`[...document.querySelectorAll('button')].some(b => b.textContent.trim() === '실외')`), toss);
     if (toss) await click('실외');
+    // Model an engine that discards :has() rules and display: contents declarations.
+    await evaluate(`(() => {
+      const sharedStyles = [...document.styleSheets].find(sheet =>
+        [...sheet.cssRules].some(rule => rule.selectorText === '.settings-disclosure-content'));
+      if (!sharedStyles) throw Error('Shared disclosure stylesheet missing');
+      for (let index = sharedStyles.cssRules.length - 1; index >= 0; index--) {
+        const rule = sharedStyles.cssRules[index];
+        if (rule.selectorText?.includes(':has(')) sharedStyles.deleteRule(index);
+        else if (rule.style?.display === 'contents') rule.style.removeProperty('display');
+      }
+    })()`);
     for (const index of [0, 1]) {
       const heading = `document.querySelectorAll('.settings-disclosure')[${index}]`;
+      const summary = `${heading}.querySelector('summary')`;
+      const content = `document.getElementById(${summary}.getAttribute('aria-controls'))`;
       const expanded = `${heading}.querySelector('details').open`;
+      const visible = `${content}.getClientRects().length > 0`;
+      assert.equal(await evaluate(visible), false);
       await evaluate(`${heading}.querySelector('.help-trigger').click()`);
       await waitFor(`!!document.querySelector('.help-panel')`);
       assert.equal(await evaluate(expanded), false);
       await send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Escape', code: 'Escape' });
       await waitFor(`!document.querySelector('.help-panel')`);
-      await evaluate(`${heading}.querySelector('summary').click()`);
-      assert.equal(await evaluate(expanded), true);
+      await evaluate(`${summary}.focus()`);
+      assert.ok(await evaluate(`document.activeElement === ${summary}`));
+      await pressKey('Enter', 'Enter', 13);
+      await waitFor(expanded);
+      await waitFor(visible);
+      await evaluate(`${content}.querySelector('button, select').focus()`);
+      assert.ok(await evaluate(`${content}.contains(document.activeElement)`));
+      await evaluate(`${heading}.querySelector('.help-trigger').click()`);
+      await waitFor(`!!document.querySelector('.help-panel')`);
+      assert.ok(await evaluate(`${expanded} && ${visible}`));
+      await pressKey('Escape', 'Escape', 27);
+      await waitFor(`!document.querySelector('.help-panel')`);
+      await evaluate(`${summary}.focus()`);
+      await pressKey(' ', 'Space', 32);
+      await waitFor(`!${expanded} && !(${visible})`);
     }
-    await evaluate(`document.querySelectorAll('details').forEach(d => d.open = true)`);
+    await openAllDetails();
     await click('짧은 반복');
     await waitFor(`document.body.textContent.includes('워밍업 사용')`);
     assert.ok(await evaluate(`document.body.textContent.includes('워밍업 사용') && document.body.textContent.includes('쿨다운 사용') && document.body.textContent.includes('몸무게')`));
@@ -178,7 +217,7 @@ await withChrome(async ({ send, evaluate, waitFor }) => {
     assert.equal(await evaluate(`counts.adShow`), 0);
     await click('설정');
     await waitFor(`!!document.querySelector('.home-scroll') && counts.cleanup === ${toss ? 1 : 0}`);
-    await evaluate(`document.querySelectorAll('details').forEach(d => d.open = true)`);
+    await openAllDetails();
     await evaluate(`(() => { const select = [...document.querySelectorAll('select')].find(s => s.querySelector('option[value="beep"]')); select.value = 'beep'; select.dispatchEvent(new Event('change', { bubbles: true })); })()`);
     const audioBeforeResume = await evaluate(`counts.audio`);
     await click('운동 이어하기');
@@ -206,7 +245,7 @@ await withChrome(async ({ send, evaluate, waitFor }) => {
     assert.ok(await evaluate(`document.querySelector('.remaining').textContent.includes('03:42')`));
     await click('초기화');
     await waitFor(`!!document.querySelector('.home-scroll')`);
-    await evaluate(`document.querySelectorAll('details').forEach(d => d.open = true)`);
+    await openAllDetails();
     await click('짧은 반복');
     await waitFor(`document.body.textContent.includes('총 30:00')`);
     assert.equal(await evaluate(`JSON.parse(localStorage.getItem(settingsKey)).intervalMode`), 'short');
@@ -262,8 +301,18 @@ await withChrome(async ({ send, evaluate, waitFor }) => {
         ? '화면을 잠그거나 다른 앱으로 전환하면 비트가 멈출 수 있어요.'
         : 'The beat may stop when you lock your screen or switch apps.');
       assert.equal(await policyHref(), policyUrl(locale));
+      if (systemLanguage !== 'ja-JP') {
+        await openAllDetails();
+        for (const scheme of ['light', 'dark']) {
+          await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: scheme }] });
+          assert.equal(await evaluate(`getComputedStyle(document.documentElement).colorScheme`), 'dark');
+          assert.ok(await evaluate(`[...document.querySelectorAll('.settings-disclosure-content')]
+            .every(content => content.getBoundingClientRect().height > 0 && content.scrollWidth <= content.clientWidth + 1)`));
+        }
+        await send('Emulation.setEmulatedMedia', { features: [] });
+      }
     }
-    await evaluate(`document.querySelectorAll('details').forEach(d => d.open = true)`);
+    await openAllDetails();
     const originalWeight = await savedWeight();
     assert.equal(originalWeight, 70);
     await expectWeightDisplay('70');
@@ -323,6 +372,7 @@ await withChrome(async ({ send, evaluate, waitFor }) => {
     await waitFor(`document.documentElement.lang === 'ko'`);
     assert.equal(await policyHref(), policyUrl('ko'));
     await evaluate(`document.querySelector('.calorie-settings details').open = true`);
+    await waitFor(`document.querySelector('#metronome-calorie-settings').getClientRects().length > 0`);
     assert.equal(await evaluate(`document.querySelector('.weight-unit-setting select').value`), 'lb');
     assert.ok(await evaluate(`document.querySelector('.weight-unit-setting').textContent.includes('몸무게 단위')`));
     await expectWeightDisplay('150.7');

@@ -13,6 +13,10 @@ PowerShell 실행 위치는 저장소 루트 `D:\DEV\mini-apps`다.
 
 SDK·업로드 서명 파일·AAB 경로는 [Android 앱 지침](../apps/workout-metronome-mobile/AGENTS.md)을 따른다.
 
+Release AAB를 다시 만들기 전에 기존 번들을 별도 경로에 백업하고 SHA-256을 비교한다. 새 번들은 기존 업로드 인증서와 일치하는지 확인하고, bundletool로 구조와 매니페스트를 검증한다. 구형 WebView 호환성 수정은 실기기에서 검증한 Debug APK와 Release AAB의 웹 자산 해시도 대조한다.
+
+1.0.1(versionCode 2)은 Google Play 내부 테스트에 배포했다. Debug 검증 기기, Mi A1 내부 테스트 결과, Galaxy A23 Release 추가 검사 생략 결정은 [Android 진행 기록](../apps/workout-metronome-mobile/progress.md)을 따른다.
+
 이 문서는 `mini-apps`의 실제 실행 명령을 모은 기준 문서다. 앱이나 서버를 추가·제거하거나 포트·배포 흐름이 바뀌면 같은 변경에서 이 문서, 루트 `package.json` 스크립트, 루트 `AGENTS.md`, 해당 앱의 `AGENTS.md`와 `progress.md`를 함께 갱신한다. 전체 상태에 영향을 주면 루트 `progress.md`도 갱신한다.
 
 이 문서의 PowerShell 명령은 별도 실행 위치를 밝히지 않은 경우 모두 저장소 루트 `D:\DEV\mini-apps`에서 실행한다. 앱 폴더 등 다른 위치에서 실행해야 하는 명령은 해당 절에 `실행 위치`를 별도로 명시한다. 새 명령을 추가할 때도 코드 블록에는 `cd <실행 위치>`를 먼저 적고, 표나 인라인 명령에는 절 단위 또는 명령별 실행 위치를 함께 기록한다.
@@ -27,6 +31,8 @@ workspace는 `apps/*`와 `packages/*`를 포함한다. HUD 공유 패키지는 T
 cd D:\DEV\mini-apps
 pnpm.cmd test:browser:metronome
 ```
+
+설정 메뉴 회귀 검사는 Chrome에서 공통 스타일시트의 `:has()` 규칙과 `display: contents` 선언을 제외한 뒤 실행한다. 인터벌·칼로리 추정 메뉴의 키보드 열기·닫기, 본문 포커스와 도움말 독립 동작을 확인한다. 실제 구형 Android System WebView 검증은 기기와 WebView 버전을 별도로 기록한다.
 
 다국어 설치 검사에 사용할 PWA 프로덕션 빌드도 준비한다. 실행 위치 `D:\DEV\mini-apps`에서 `pnpm.cmd --filter @mini-apps/workout-metronome-pwa build`를 실행하고 별도 터미널에서 `pnpm.cmd preview:metronome`으로 포트 4181을 연다.
 

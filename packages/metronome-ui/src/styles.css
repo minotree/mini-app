@@ -26,8 +26,8 @@ button { cursor: pointer; }
 .settings-disclosure summary::after { content: ''; position: absolute; inset: 0; }
 .settings-disclosure > .help-trigger { position: relative; }
 .settings-disclosure-content { display: none; }
-.settings-disclosure:has(details[open]) { margin-bottom: .75rem; }
-.settings-disclosure:has(details[open]) + .settings-disclosure-content { display: contents; }
+.settings-disclosure[data-open="true"] { margin-bottom: .75rem; }
+.settings-disclosure[data-open="true"] + .settings-disclosure-content { display: block; }
 .field p, .resume-note { color: #bec5d4; font-size: .85rem; }
 .field input[type=range] { width: 100%; margin: .25rem 0 .7rem; accent-color: #b7f1ff; }
 .choices { display: grid; gap: .35rem; }

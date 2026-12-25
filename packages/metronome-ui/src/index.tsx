@@ -36,9 +36,11 @@ function SettingsDisclosure({ id, title, help, children, className = '' }: {
   children: ReactNode;
   className?: string;
 }) {
+  const [open, setOpen] = useState(false);
+
   return <section className={`field ${className}`}>
-    <div className="settings-disclosure">
-      <details><summary aria-controls={id}>{title}</summary></details>{' '}{help}
+    <div className="settings-disclosure" data-open={open}>
+      <details onToggle={(event) => setOpen(event.currentTarget.open)}><summary aria-controls={id}>{title}</summary></details>{' '}{help}
     </div>
     <div id={id} className="settings-disclosure-content">{children}</div>
   </section>;

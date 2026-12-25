@@ -1,5 +1,11 @@
 # 모두의 비트 토스 미니앱 진행표
 
+## 설정 펼침 WebView 호환성 (2026-12-25)
+
+- 인터벌과 칼로리 추정 메뉴에서 네이티브 `details`의 `toggle` 이벤트를 본문 표시와 연결했다.
+- 공유 UI의 실제 WebView 101·159 검증은 Android 앱에서 진행했다. 토스 결과는 로컬 웹 회귀 검사 범위다.
+- 웹 빌드를 통과했다. 실행 위치 `D:\DEV\mini-apps`에서 `pnpm.cmd test:browser:metronome`으로 `:has()`와 `display: contents` 미지원 모의 환경의 열기·닫기, 본문 포커스, 도움말 분리 및 기존 운동 흐름을 확인했다. 토스 실기기·Devtools는 미검증이다.
+
 ## 운영 배포 번들 생성 (2026-12-06)
 
 - 사용자 요청으로 실행 위치 `D:\DEV\mini-apps`에서 `pnpm.cmd build:ait:metronome:live`를 실행해 타입 검사·운영 웹 빌드·`ait build`를 완료했다. appName `moduibeat`, 운영 광고 모드 `ad-live`, 산출물 `apps/workout-metronome-toss/moduibeat.ait`(420,293바이트). 빌드가 출력한 deploymentId는 `01a24bc9-19ba-72f1-825b-aeadb71e6847`이다. 콘솔 업로드 결과 ID는 아니다.
