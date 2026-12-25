@@ -568,6 +568,10 @@ export function MetronomeApp({ platform, Button = NativeButton, privacyPolicy,
         </details>
         {started && <p className="resume-note">{t.resumeNote(formatTime(remaining))}</p>}
         {audioError && <p role="alert">{t.audioError}</p>}
+        <section className="playback-notice" aria-labelledby="metronome-playback-notice">
+          <h2 id="metronome-playback-notice">{t.playbackNotice}</h2>
+          <p>{backgroundNotice ?? t.background}</p>
+        </section>
         {languageStorageKey && <label className="field language-setting">
           <span>{t.language}</span>
           <select {...fieldAttributes("language")} value={languageChoice} onChange={(event) => {
@@ -592,7 +596,6 @@ export function MetronomeApp({ platform, Button = NativeButton, privacyPolicy,
       <p className="remaining">{t.remaining(formatTime(remaining))}</p><p className="beat-state">{phase === 'count-in' ? t.countIn(countIn) : phase === 'playing' ? t.beat(beat) : t.paused}</p>
       <div className="workout-actions"><span className="action-help"><Button onClick={() => void start()} disabled={phase !== 'idle'}>{t.resume}</Button>{help('start')}</span><span className="action-help"><Button variant="weak" onClick={pause} disabled={phase === 'idle'}>{t.pause}</Button>{help('pause')}</span><span className="action-help"><Button variant="weak" onClick={reset}>{t.reset}</Button>{help('reset')}</span></div>
       {phase !== 'idle' && <p className="screen-lock-status">{screenLockState === 'active' ? t.lockActive : screenLockState === 'unavailable' ? t.lockUnavailable : t.lockRequesting}</p>}
-      <p className="background-note">{backgroundNotice ?? t.background}</p>
     </section>}
     {openHelp && <div ref={helpPanelRef} id="help-panel" className="help-panel" role="status" style={helpPosition ? { ...helpPosition } : { visibility: 'hidden' }}><div><strong>{t.helpTitle}</strong><button type="button" onClick={() => setOpenHelp(null)}>{t.close}</button></div><p>{openHelp === 'calories' && !supportsOutdoor ? t.noGpsCalorieHelp : t.help[openHelp]}</p></div>}
     {page === 'complete' && <section className="complete-content">

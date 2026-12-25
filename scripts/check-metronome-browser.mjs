@@ -91,6 +91,7 @@ await withChrome(async ({ send, evaluate, waitFor }) => {
   for (const [port, name, toss] of [[5181, 'pwa', false], [5182, 'toss', true], [5184, 'android', false]]) {
     await send('Page.navigate', { url: `http://127.0.0.1:${port}/` });
     await waitFor(`!!document.querySelector('.home-scroll')`);
+    assert.equal(await evaluate(`document.querySelector('.home-scroll .playback-notice h2')?.textContent`), '재생 안내');
     await attachPlatformMocks(toss);
     assert.equal(await evaluate(`!!document.querySelector('.language-setting')`), !toss);
     assert.equal(await evaluate(`document.querySelectorAll('.privacy-policy a').length`), toss ? 0 : 1);
@@ -128,6 +129,7 @@ await withChrome(async ({ send, evaluate, waitFor }) => {
     await writeFile(`node_modules/.cache/metronome-${name}.png`, Buffer.from(shot.data, 'base64'));
     await click('운동 시작');
     await waitFor(`!!document.querySelector('.workout-content') && document.querySelector('.beat-state').textContent.includes('시작까지')`);
+    assert.equal(await evaluate(`!!document.querySelector('.screen-lock-status') && !document.querySelector('.playback-notice, .background-note')`), true);
     assert.equal(await evaluate(`counts.weather`), 0, 'Weather requires explicit consent');
     await waitFor(`document.querySelector('.beat-state').textContent.includes('박자')`);
     await waitFor(`counts.haptic > 0`);
@@ -214,7 +216,7 @@ await withChrome(async ({ send, evaluate, waitFor }) => {
   const blurWeight = () => evaluate(`${weightInput}.blur()`);
   const savedWeight = () => evaluate(`JSON.parse(localStorage.getItem(settingsKey)).weightKg`);
   const noHorizontalOverflow = () => evaluate(`[...document.querySelectorAll(
-    '.home-scroll,.field,.interval-grid label,.complete-content,.complete-calories,.action-help,.bottom-action'
+    '.home-scroll,.field,.interval-grid label,.complete-content,.complete-calories,.action-help,.bottom-action,.playback-notice'
   )].filter(el => el.clientWidth > 0 && el.scrollWidth > el.clientWidth + 1).map(el => el.className)`);
   await send('Emulation.setDeviceMetricsOverride', { width: 320, height: 640, deviceScaleFactor: 1, mobile: true });
   for (const port of [5181, 5184]) {
@@ -227,6 +229,9 @@ await withChrome(async ({ send, evaluate, waitFor }) => {
       await waitFor(`document.querySelector('.language-setting select')?.value === 'system' && document.documentElement.lang === '${locale}'`);
       assert.equal(await evaluate('document.title'), name);
       assert.equal(await evaluate(`document.querySelector('.app-title strong').textContent`), name);
+      assert.equal(await evaluate(`document.querySelector('.playback-notice p')?.textContent`), locale === 'ko'
+        ? '화면을 잠그거나 다른 앱으로 전환하면 비트가 멈출 수 있어요.'
+        : 'The beat may stop when you lock your screen or switch apps.');
       assert.equal(await policyHref(), policyUrl(locale));
     }
     await evaluate(`document.querySelectorAll('details').forEach(d => d.open = true)`);
@@ -307,6 +312,7 @@ await withChrome(async ({ send, evaluate, waitFor }) => {
     assert.equal(await policyHref(), policyUrl('en'));
     await click('Resume workout');
     await waitFor(`document.querySelector('.beat-state')?.textContent.includes('Beat')`);
+    assert.equal(await evaluate(`!!document.querySelector('.screen-lock-status') && !document.querySelector('.playback-notice, .background-note')`), true);
     await evaluate(`window.clockOffset = 3600000`);
     await waitFor(`document.querySelector('.complete-calories')?.textContent.includes('kcal')`);
     // With the short interval plan, the rounded 150.7 lb would yield 211 kcal.
