@@ -130,6 +130,17 @@ await withChrome(async ({ send, evaluate, waitFor }) => {
     await click('운동 시작');
     await waitFor(`!!document.querySelector('.workout-content') && document.querySelector('.beat-state').textContent.includes('시작까지')`);
     assert.equal(await evaluate(`!!document.querySelector('.screen-lock-status') && !document.querySelector('.playback-notice, .background-note')`), true);
+    if (!toss) {
+      const gaps = await evaluate(`(() => {
+        const workout = document.querySelector('.workout-content');
+        const bounds = workout.getBoundingClientRect();
+        return [
+          workout.firstElementChild.getBoundingClientRect().top - bounds.top,
+          bounds.bottom - workout.lastElementChild.getBoundingClientRect().bottom,
+        ];
+      })()`);
+      assert.ok(Math.abs(gaps[0] - gaps[1]) < 2, `Expected balanced workout spacing, got ${gaps}`);
+    }
     assert.equal(await evaluate(`counts.weather`), 0, 'Weather requires explicit consent');
     await waitFor(`document.querySelector('.beat-state').textContent.includes('박자')`);
     await waitFor(`counts.haptic > 0`);
