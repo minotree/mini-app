@@ -130,6 +130,15 @@ await withChrome(async ({ send, evaluate, waitFor }) => {
     await click('운동 시작');
     await waitFor(`!!document.querySelector('.workout-content') && document.querySelector('.beat-state').textContent.includes('시작까지')`);
     assert.equal(await evaluate(`!!document.querySelector('.screen-lock-status') && !document.querySelector('.playback-notice, .background-note')`), true);
+    assert.ok(await evaluate(`(() => {
+      const centerOf = (element) => {
+        const { left, width } = element.getBoundingClientRect();
+        return left + width / 2;
+      };
+      const statusCenter = centerOf(document.querySelector('.screen-lock-status'));
+      return [...document.querySelectorAll('.action-help > button:first-child')]
+        .every(button => Math.abs(centerOf(button) - statusCenter) < 1);
+    })()`), 'Wake lock status and workout buttons should share a centerline');
     if (!toss) {
       const gaps = await evaluate(`(() => {
         const workout = document.querySelector('.workout-content');
