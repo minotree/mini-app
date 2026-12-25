@@ -4,7 +4,7 @@ export type MetronomePlatform = {
   storage: StoragePort;
   settingsKey: string;
   runtimeKey: string;
-  haptic: () => Promise<void>;
+  haptic?: () => Promise<void>;
   completionAd?: CompletionAd;
   createAudioContext: () => AudioContext;
   prepareAudioSession: () => void;

@@ -133,9 +133,6 @@ importers:
       '@capacitor/core':
         specifier: ^8.7.1
         version: 8.7.1
-      '@capacitor/haptics':
-        specifier: ^8.0.2
-        version: 8.0.2(@capacitor/core@8.7.1)
       '@mini-apps/metronome-core':
         specifier: workspace:*
         version: link:../../packages/metronome-core
@@ -906,11 +903,6 @@ packages:
 
   '@capacitor/core@8.7.1':
     resolution: {integrity: sha512-ysrJo4CG4ympkKotvSWLR1y/mDdJArUcIApVQcULGHWAc06fWwXK66kSFght9q/6Nmcdfr8yTzVn/tu2U9iMZQ==}
-
-  '@capacitor/haptics@8.0.2':
-    resolution: {integrity: sha512-c2hZzRR5Fk1tbTvhG1jhh2XBAf3EhnIerMIb2sl7Mt41Gxx1fhBJFDa0/BI1IbY4loVepyyuqNC9820/GZuoWQ==}
-    peerDependencies:
-      '@capacitor/core': '>=8.0.0'
 
   '@clack/core@1.5.1':
     resolution: {integrity: sha512-iHTrHA8MtVuLl2TfZySmcKv1qO2PoyC9Z7pfSDozEuV5vtY3/wcOPKJXlqJ5Oq2Cx5DDGQGAMVx6HZfRRoVEbQ==}
@@ -4430,10 +4422,6 @@ snapshots:
   '@capacitor/core@8.7.1':
     dependencies:
       tslib: 2.9.1
-
-  '@capacitor/haptics@8.0.2(@capacitor/core@8.7.1)':
-    dependencies:
-      '@capacitor/core': 8.7.1
 
   '@clack/core@1.5.1':
     dependencies:

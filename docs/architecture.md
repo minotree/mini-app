@@ -2,7 +2,7 @@
 
 ## 메트로놈 Android (2026-12-21)
 
-`apps/workout-metronome-mobile`은 공통 `metronome-core`, `metronome-ui`, `metronome-ui/web`를 소비한다. Capacitor 진입점, Android 진동, 앱 ID·서명·번들 설정은 모바일 패키지가 관리한다. React는 Vite에서 앱 버전으로 해석한다. Android·PWA는 기본 웹 어댑터로 Web Audio, 설정 저장, 운동 복구, 화면 유지 및 Media Session을 처리한다. 토스 어댑터만 위치·날씨를 제공한다.
+`apps/workout-metronome-mobile`은 공통 `metronome-core`, `metronome-ui`, `metronome-ui/web`를 소비한다. Capacitor 진입점, 앱 ID·서명·번들 설정은 모바일 패키지가 관리한다. React는 Vite에서 앱 버전으로 해석한다. Android·PWA는 기본 웹 어댑터로 Web Audio, 설정 저장, 운동 복구, 화면 유지 및 Media Session을 처리한다. 토스 어댑터만 위치·날씨를 제공한다.
 
 ## 2026-12-04 — 폴더 구분과 배포 후속 작업
 
@@ -16,7 +16,7 @@ Cloudflare의 기존 Worker·공개 주소·GitHub 연결·빌드/배포 명령�
 
 `metronome-core`는 순수 설정 검증·인터벌·칼로리·좌표 거리/참고 속도 추정·날씨 응답 파싱·운동 스냅샷 복구와 저장·광고·위치 데이터 계약을 소유한다. `metronome-ui`는 공통 화면·상태·스타일을 소유하고 `MetronomePlatform`을 주입받는다. `metronome-ui/web`는 양쪽 WebView에서 실제 사용하는 Web Audio 합성음·오디오 세션·Screen Wake Lock·기상 조회·브라우저 저장·Media Session 어댑터다. SDK 의존성은 없다. 향후 Android는 필요한 메서드를 네이티브 어댑터로 교체한다.
 
-토스 앱의 `platform.ts`만 SDK 위치·햅틱·완료 광고를 연결한다. TDS 버튼은 공통 화면에 주입하고 Provider도 토스 진입점에 남긴다. PWA는 일반 HTML 버튼과 브라우저 GPS·진동을 쓰며 토스 광고·TDS를 포함하지 않는다. 기존 PWA Media Session 제어는 유지하고 토스에는 새로 활성화하지 않았다. React 19/18을 각각 사용하며 peer 선언·Vite dedupe로 앱의 React를 사용한다.
+토스 앱의 `platform.ts`만 SDK 위치·햅틱·완료 광고를 연결한다. TDS 버튼은 공통 화면에 주입하고 Provider도 토스 진입점에 남긴다. PWA는 일반 HTML 버튼을 사용한다. 공통 UI는 진동 어댑터를 제공하는 토스에서만 진동 설정과 박자별 진동을 활성화한다. 기존 PWA Media Session 제어는 유지하고 토스에는 새로 활성화하지 않았다. React 19/18을 각각 사용하며 peer 선언·Vite dedupe로 앱의 React를 사용한다.
 
 PWA 설정 키 `mini-apps.workout-metronome.settings.v1`과 토스 설정·운동 키를 유지한다. PWA 운동 키는 `mini-apps.workout-metronome.runtime.v1`이다. 기존 PWA 설정에서 없는 워밍업·쿨다운은 토스 기본값(각 사용·5분)으로 채운다. 따라서 저장된 인터벌도 총 시간이 늘어날 수 있으며 시작 전 화면에 총 시간을 표시한다. 사용자 인터벌의 빠른 구간 최소값은 토스와 같은 10초다. 종료 예정 시각 복구는 동일한 순수 함수로 처리한다.
 
@@ -76,7 +76,7 @@ HUD PWA의 Vite 빌드 결과 `apps/hud-pwa/dist`는 `wrangler.jsonc`의 Workers
 
 ## 2026-11-02 — 운동 메트로놈 PWA의 로컬 리듬 처리
 
-`apps/workout-metronome-pwa`는 독립 React/Vite PWA로 구현한다. BPM 계산·설정 검증·로컬 저장은 앱 안에 두며, 외부 데이터·인증·서버는 사용하지 않는다. 기본 시각 피드백은 CSS로 구현한 메트로놈 추의 왕복 움직임이고, 소리는 Web Audio API로 합성한 짧은 비트여서 별도 음원 자산을 필요로 하지 않는다. 진동은 Vibration API 지원 기기에서만 선택적으로 수행한다.
+`apps/workout-metronome-pwa`는 독립 React/Vite PWA로 구현한다. BPM 계산·설정 검증·로컬 저장은 앱 안에 두며, 외부 데이터·인증·서버는 사용하지 않는다. 기본 시각 피드백은 CSS로 구현한 메트로놈 추의 왕복 움직임이고, 소리는 Web Audio API로 합성한 짧은 비트여서 별도 음원 자산을 필요로 하지 않는다.
 
 정밀 백그라운드 재생, 사용자 문구 음성화, 사전 생성 응원 MP3 및 Cloudflare 정적 배포는 별도 요구사항이 확정될 때 추가한다.
 

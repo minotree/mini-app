@@ -13,7 +13,6 @@
   "dependencies": {
     "@capacitor/android": "^8.7.1",
     "@capacitor/core": "^8.7.1",
-    "@capacitor/haptics": "^8.0.2",
     "@mini-apps/metronome-core": "workspace:*",
     "@mini-apps/metronome-ui": "workspace:*",
     "react": "^19.3.0",

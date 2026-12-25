@@ -17,6 +17,11 @@ await withChrome(async ({ send, evaluate, waitFor }) => {
     window.runtimeKey = 'mini-apps.workout-metronome.' + scope + 'runtime.v1';
     if (!localStorage.getItem(window.settingsKey)) localStorage.setItem(window.settingsKey, JSON.stringify({environment:'outdoor',tempo:123,durationSeconds:600,beatSound:'wood',calorieActivity:'outdoorCycling',weightKg:70,soundEnabled:true,countInEnabled:true,vibrationEnabled:true}));
     if (!toss) {
+      window.vibrationCalls = 0;
+      Object.defineProperty(navigator, 'vibrate', { value: () => {
+        window.vibrationCalls++;
+        return true;
+      } });
       window.outdoorCalls = {location:0,weather:0};
       Object.defineProperty(navigator, 'geolocation', {
         get() { window.outdoorCalls.location++; throw Error('Unexpected location access'); },
@@ -48,15 +53,16 @@ await withChrome(async ({ send, evaluate, waitFor }) => {
     window.counts = {location:0,cleanup:0,weather:0,audio:0,wake:0,release:0,haptic:0,adLoad:0,adShow:0};
     if (${toss}) {
       if (!platform.subscribeLocation || !platform.loadWeather) throw Error('Toss outdoor features missing');
+      if (typeof platform.haptic !== 'function') throw Error('Toss haptics adapter missing');
+      platform.haptic = async () => { window.counts.haptic++; };
       platform.subscribeLocation = (update) => {
         window.counts.location++; update({speedKmh:7.2,latitude:37.12345,longitude:127.12345});
         return () => window.counts.cleanup++;
       };
       platform.loadWeather = async () => { window.counts.weather++; return {temperatureC:12,condition:'맑음'}; };
-    } else if (platform.subscribeLocation || platform.loadWeather || platform.completionAd) {
-      throw Error('Unexpected outdoor or ad adapter');
+    } else if (platform.subscribeLocation || platform.loadWeather || platform.completionAd || platform.haptic) {
+      throw Error('Unexpected outdoor, ad or haptics adapter');
     }
-    platform.haptic = async () => { window.counts.haptic++; };
     platform.requestWakeLock = async () => {
       window.counts.wake++;
       const lock = new EventTarget(); lock.release = async () => { window.counts.release++; lock.dispatchEvent(new Event('release')); };
@@ -93,6 +99,8 @@ await withChrome(async ({ send, evaluate, waitFor }) => {
     await waitFor(`!!document.querySelector('.home-scroll')`);
     assert.equal(await evaluate(`document.querySelector('.home-scroll .playback-notice h2')?.textContent`), '재생 안내');
     await attachPlatformMocks(toss);
+    assert.equal(await evaluate(`document.querySelector('#metronome-vibrationEnabled')?.checked ?? null`), toss ? true : null);
+    assert.equal(await evaluate(`JSON.parse(localStorage.getItem(settingsKey)).vibrationEnabled`), true);
     assert.equal(await evaluate(`!!document.querySelector('.language-setting')`), !toss);
     assert.equal(await evaluate(`document.querySelectorAll('.privacy-policy a').length`), toss ? 0 : 1);
     assert.equal(await evaluate(`document.querySelector('.weight-unit-setting select')?.value ?? null`), toss ? null : 'kg');
@@ -152,7 +160,8 @@ await withChrome(async ({ send, evaluate, waitFor }) => {
     }
     assert.equal(await evaluate(`counts.weather`), 0, 'Weather requires explicit consent');
     await waitFor(`document.querySelector('.beat-state').textContent.includes('박자')`);
-    await waitFor(`counts.haptic > 0`);
+    if (toss) await waitFor(`counts.haptic > 0`);
+    else assert.equal(await evaluate(`window.vibrationCalls`), 0);
     if (!toss) assert.equal(await evaluate(`navigator.mediaSession.playbackState`), 'playing');
     assert.equal(await evaluate(`document.querySelector('.readout strong').textContent`), '123');
     if (toss) {

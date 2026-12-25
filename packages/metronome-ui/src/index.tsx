@@ -344,7 +344,7 @@ export function MetronomeApp({ platform, Button = NativeButton, privacyPolicy,
     const timer = window.setInterval(() => {
       beatRef.current += 1;
       setBeat(beatRef.current);
-      if (settings.vibrationEnabled) void platform.haptic().catch(() => {});
+      if (settings.vibrationEnabled) void platform.haptic?.().catch(() => {});
     }, beatIntervalMs(tempo));
     return () => clearInterval(timer);
   }, [phase, tempo, settings.vibrationEnabled]);
@@ -564,7 +564,9 @@ export function MetronomeApp({ platform, Button = NativeButton, privacyPolicy,
             <span className="setting-label">{t.beatSound} {help('beatSound')}</span>
             <select {...fieldAttributes("beat-sound")} aria-label={t.beatSound} value={settings.beatSound} onChange={(event) => void chooseBeatSound(event.target.value as BeatSound)}><option value="tick">{t.tick}</option><option value="beep">{t.beep}</option><option value="wood">{t.wood}</option></select>
           </label>
-          {([['soundEnabled', t.beatSound], ['vibrationEnabled', t.vibration], ['countInEnabled', t.countInEnabled], ['whistleEnabled', t.whistleEnabled]] as const).map(([key, label]) => <label key={key} className="check"><input {...fieldAttributes(key)} type="checkbox" checked={settings[key]} onChange={(event) => update({ [key]: event.target.checked })} /><span className="setting-label">{label} {help(key)}</span></label>)}
+          {([['soundEnabled', t.beatSound], ['vibrationEnabled', t.vibration], ['countInEnabled', t.countInEnabled], ['whistleEnabled', t.whistleEnabled]] as const)
+            .filter(([key]) => key !== 'vibrationEnabled' || platform.haptic)
+            .map(([key, label]) => <label key={key} className="check"><input {...fieldAttributes(key)} type="checkbox" checked={settings[key]} onChange={(event) => update({ [key]: event.target.checked })} /><span className="setting-label">{label} {help(key)}</span></label>)}
         </details>
         {started && <p className="resume-note">{t.resumeNote(formatTime(remaining))}</p>}
         {audioError && <p role="alert">{t.audioError}</p>}

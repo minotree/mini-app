@@ -1,5 +1,11 @@
 # 모두의 비트 Android 진행표
 
+## Android 진동 제거 (2026-12-25)
+
+- 진동 설정과 Capacitor Haptics 의존성을 제거했다. 실행 위치 `D:\DEV\mini-apps`에서 타입 검사·웹 빌드·`pnpm.cmd test:browser:metronome`을 통과했다. 기존 진동 설정값과 운동 복구 키를 보존한다.
+- 실행 위치 `D:\DEV\mini-apps`에서 `pnpm.cmd --filter @mini-apps/workout-metronome-mobile exec cap sync android`로 Gradle 플러그인 등록을 갱신했다. 실행 위치 `D:\DEV\mini-apps\apps\workout-metronome-mobile\android`에서 Gradle `:app:assembleDebug`를 별도 출력 경로로 실행해 기존 APK 해시를 보존했다.
+- Debug 병합 매니페스트와 새 APK에 `android.permission.VIBRATE`가 없고, APK의 DEX와 플러그인 레지스트리에 Haptics가 없음을 확인했다. Galaxy A23 실기기 검증을 완료했다(사용자 확인).
+
 ## 표시 언어별 개인정보처리방침 링크 (2026-12-22)
 
 - 공통 다국어 모듈이 결정한 표시 언어로 Android 방침 주소를 선택한다. 로컬 홈페이지의 한국어·영어 경로는 HTTP 200이며, 공개 주소는 한국어 HTTP 200과 영어 HTTP 404다. Android 실기기의 외부 브라우저 전환은 미검증이다.

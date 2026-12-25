@@ -1,5 +1,9 @@
 # mini-apps 전체 진행표
 
+## 메트로놈 플랫폼별 진동 범위 (2026-12-25)
+
+- 공통 UI에서 진동 어댑터를 선택 사항으로 전환했다. PWA·Android의 진동을 제거하고 진동 설정과 박자별 호출은 토스에서 제공한다. 로컬 브라우저 회귀 검사에서 세 플랫폼의 동작을 확인했다.
+
 ## 메트로놈 글로벌 기능 간소화 (2026-12-21)
 
 - Android·PWA의 위치·날씨 기능을 제거하고 토스의 기존 실외 기능을 유지했다. 플랫폼별 검증 결과는 [Android 진행표](apps/workout-metronome-mobile/progress.md)와 [PWA 진행표](apps/workout-metronome-pwa/progress.md)를 따른다. 다국어, kg/lb, 홈페이지 방침, 최종 AAB는 후속 단계다.
